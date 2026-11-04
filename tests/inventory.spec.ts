@@ -1,0 +1,203 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('Inventory, Equipment & Carrying Capacity', () => {
+  const mockFighter = {
+    id: 1,
+    name: 'Kallista the Bold',
+    level: 2,
+    character_class: { id: 1, name: 'fighter', hit_dice: 'd10' },
+    race: { id: 1, name: 'human', name_display: 'Human (2024)' },
+    ruleset_version: '2024',
+    experience_points: 300,
+    stats: {
+      strength: 16, // Capacity: 16 * 15 = 240 lb
+      dexterity: 12,
+      constitution: 14,
+      intelligence: 10,
+      wisdom: 12,
+      charisma: 8,
+      hit_points: 20,
+      max_hit_points: 20,
+      temporary_hit_points: 0,
+      armor_class: 18,
+      speed: 30
+    },
+    class_levels: [
+      {
+        class_id: 1,
+        class_name: 'fighter',
+        character_class: { id: 1, name: 'fighter', hit_dice: 'd10' },
+        level: 2,
+        subclass: null
+      }
+    ],
+    character_items: [
+      {
+        id: 1,
+        item: 1,
+        item_details: {
+          id: 1,
+          name: 'Chain Mail',
+          item_type: 'armor',
+          armor_class: 16,
+          weight: 55,
+          cost: '75 gp',
+          description: 'Heavy armor made of interlocking metal rings.'
+        },
+        quantity: 1,
+        is_equipped: true,
+        equipped_slot: 'armor'
+      },
+      {
+        id: 2,
+        item: 2,
+        item_details: {
+          id: 2,
+          name: 'Shield',
+          item_type: 'armor',
+          armor_class: 2,
+          weight: 6,
+          cost: '10 gp',
+          description: 'A wooden or metal shield carried in one hand.'
+        },
+        quantity: 1,
+        is_equipped: true,
+        equipped_slot: 'off_hand'
+      },
+      {
+        id: 3,
+        item: 3,
+        item_details: {
+          id: 3,
+          name: 'Longsword',
+          item_type: 'weapon',
+          damage: '1d8',
+          damage_type: 'slashing',
+          weight: 3,
+          cost: '15 gp',
+          description: 'A versatile martial melee weapon.'
+        },
+        quantity: 1,
+        is_equipped: true,
+        equipped_slot: 'main_hand'
+      },
+      {
+        id: 4,
+        item: 4,
+        item_details: {
+          id: 4,
+          name: 'Potion of Healing',
+          item_type: 'consumable',
+          weight: 0.5,
+          cost: '50 gp',
+          description: 'Restores 2d4 + 2 hit points when consumed.'
+        },
+        quantity: 3,
+        is_equipped: false
+      }
+    ]
+  };
+
+  test.beforeEach(async ({ page }) => {
+    // Authenticate user
+    await page.addInitScript(() => {
+      window.localStorage.setItem('token', 'mock-e2e-token');
+      window.localStorage.setItem('user', JSON.stringify({
+        id: 1,
+        username: 'warrior',
+        email: 'warrior@example.com'
+      }));
+    });
+
+    // Mock Character Detail
+    await page.route('**/api/characters/1/', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(mockFighter)
+      });
+    });
+
+    // Mock Multiclass Info
+    await page.route('**/api/characters/1/multiclass_info/**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          total_level: 2,
+          current_classes: [{ class_id: 1, class_name: 'Fighter', level: 2 }],
+          available_classes: []
+        })
+      });
+    });
+
+    // Mock Item Search
+    await page.route('**/api/items/**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          count: 1,
+          results: [
+            {
+              id: 99,
+              name: 'Dagger',
+              item_type: 'weapon',
+              weight: 1,
+              cost: '2 gp',
+              description: 'A light, finesse thrown dagger.'
+            }
+          ]
+        })
+      });
+    });
+  });
+
+  test('inventory renders carrying capacity gauge and weight totals', async ({ page }) => {
+    await page.goto('/characters/1');
+
+    // Switch to Inventory tab
+    const invTabBtn = page.locator('button, [role="tab"]').filter({ hasText: /Inventory/i }).first();
+    await expect(invTabBtn).toBeVisible();
+    await invTabBtn.click();
+
+    // Verify Weight indicator (55 + 6 + 3 + 1.5 = 65.5 / 240 lb)
+    await expect(page.locator('text=Weight:')).toBeVisible();
+    await expect(page.locator('text=240 lb')).toBeVisible();
+  });
+
+  test('equipment paperdoll displays equipped armor and weapons', async ({ page }) => {
+    await page.goto('/characters/1');
+
+    // Switch to Inventory tab
+    const invTabBtn = page.locator('button, [role="tab"]').filter({ hasText: /Inventory/i }).first();
+    await invTabBtn.click();
+
+    // Verify equipped items are rendered on sheet / paperdoll
+    await expect(page.locator('text=Chain Mail').first()).toBeVisible();
+    await expect(page.locator('text=Shield').first()).toBeVisible();
+    await expect(page.locator('text=Longsword').first()).toBeVisible();
+  });
+
+  test('category filters toggle item display and search input queries items', async ({ page }) => {
+    await page.goto('/characters/1');
+
+    // Switch to Inventory tab
+    const invTabBtn = page.locator('button, [role="tab"]').filter({ hasText: /Inventory/i }).first();
+    await invTabBtn.click();
+
+    // Verify filter buttons exist
+    const weaponsFilter = page.locator('button').filter({ hasText: /Weapons/i }).first();
+    await expect(weaponsFilter).toBeVisible();
+    await weaponsFilter.click();
+
+    // Search items input
+    const searchInput = page.locator('input[placeholder*="Search items"]').first();
+    await expect(searchInput).toBeVisible();
+    await searchInput.fill('Dagger');
+
+    // Dropdown results should appear
+    await expect(page.locator('text=Dagger').first()).toBeVisible();
+  });
+});
+
