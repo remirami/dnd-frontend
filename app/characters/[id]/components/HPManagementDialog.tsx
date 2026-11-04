@@ -11,7 +11,7 @@ import {
     DialogFooter,
     DialogTrigger,
 } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { charactersApi } from "@/lib/api/characters";
 import type { Character } from "@/lib/types/character";
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import FantasyCard from "@/components/ui/FantasyCard";
 import { Badge } from "@/components/ui/badge";

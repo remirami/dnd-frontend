@@ -52,7 +52,7 @@ export function AddExperienceDialog({ character, onUpdate }: AddExperienceDialog
         setLoading(true);
 
         try {
-            let newTotalXP = (character.experience_points || 0) + xpToAdd;
+            const newTotalXP = (character.experience_points || 0) + xpToAdd;
             // let newLevel = character.level; // This line is implicitly removed as newLevel is no longer used for update
 
             // Update character with new XP (level up is handled separately now)

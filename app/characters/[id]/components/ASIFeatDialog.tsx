@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { charactersApi } from "@/lib/api/characters";
 import type { Character, Feat } from "@/lib/types/character";
 
@@ -62,20 +62,20 @@ export function ASIFeatDialog({ character, onUpdate }: ASIFeatDialogProps) {
         }
     }, [open, pendingLevel]);
 
-    useEffect(() => {
-        if (open && activeTab === "feat") {
-            loadFeats();
-        }
-    }, [open, activeTab]);
-
-    const loadFeats = async () => {
+    const loadFeats = useCallback(async () => {
         try {
             const response = await charactersApi.getAvailableFeats(character.id);
             setFeats(response.data);
         } catch (error) {
             console.error("Failed to load feats:", error);
         }
-    };
+    }, [character.id]);
+
+    useEffect(() => {
+        if (open && activeTab === "feat") {
+            loadFeats();
+        }
+    }, [open, activeTab, loadFeats]);
 
     const handleApplyASI = async () => {
         if (!pendingLevel) return;

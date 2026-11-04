@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -27,14 +27,7 @@ export default function LanguageSelectionDialog({ character, onUpdate }: Languag
     // Only show if there are pending choices
     const pendingCount = character.pending_language_choices || 0;
 
-    useEffect(() => {
-        if (open && character.id) {
-            fetchLanguages();
-            setSelectedIds([]);
-        }
-    }, [open, character.id]);
-
-    const fetchLanguages = async () => {
+    const fetchLanguages = useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
@@ -46,7 +39,14 @@ export default function LanguageSelectionDialog({ character, onUpdate }: Languag
         } finally {
             setLoading(false);
         }
-    };
+    }, [character.id]);
+
+    useEffect(() => {
+        if (open && character.id) {
+            fetchLanguages();
+            setSelectedIds([]);
+        }
+    }, [open, character.id, fetchLanguages]);
 
     const handleSelect = (id: number) => {
         if (selectedIds.includes(id)) {
