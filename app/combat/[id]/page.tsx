@@ -537,6 +537,8 @@ export default function CombatPage() {
             use_bardic_inspiration?: boolean;
             cleave_target_id?: number;
             power_attack?: boolean;
+            cunning_strike?: string[];
+            brutal_strike?: string[];
         }
     ) => {
         setAoeTargeting(null);
@@ -576,6 +578,8 @@ export default function CombatPage() {
                 use_bardic_inspiration: options?.use_bardic_inspiration,
                 cleave_target_id: options?.cleave_target_id,
                 power_attack: options?.power_attack,
+                cunning_strike: options?.cunning_strike,
+                brutal_strike: options?.brutal_strike,
             });
             if (res.data) {
                 const dmgAmount = res.data.damage_amount || res.data.damage || 0;
@@ -672,6 +676,7 @@ export default function CombatPage() {
         twinnedTargetId?: number;
         carefulTargetIds?: number[];
         chosenDamageType?: string;
+        overchannel?: boolean;
     }) => {
         const current = getCurrentParticipant();
         if (!current) return;
@@ -712,6 +717,7 @@ export default function CombatPage() {
                 twinned_target_id: data.twinnedTargetId,
                 careful_target_ids: data.carefulTargetIds,
                 damage_type_name: data.chosenDamageType,
+                overchannel: data.overchannel,
             });
 
             if (res.data) {
@@ -1370,6 +1376,7 @@ export default function CombatPage() {
             castingTime: config.castingTime,
             halfOnSave: config.halfOnSave ?? true,
             chosenDamageType: config.chosenDamageType,
+            overchannel: config.overchannel,
         });
     };
 

@@ -285,6 +285,13 @@ export interface CombatParticipant {
     is_fighter?: boolean;
     has_action_surge?: boolean;
     uses_srd_5_2?: boolean;
+    class_actions?: ClassAction[];
+    cunning_strikes?: Array<{ name: string; cost: number }>;
+    cunning_strike_limit?: number;
+    brutal_strikes?: Array<{ name: string }>;
+    brutal_strike_limit?: number;
+    can_overchannel?: boolean;
+    overchannel_used?: number;
     second_wind_used?: boolean;
     second_wind_remaining?: number;
     second_wind_max?: number;
@@ -567,6 +574,19 @@ export interface AutoEnemyTurnsResponse {
     session: CombatSession;
 }
 
+/** A class feature that takes an action, as the backend offers it. */
+export interface ClassAction {
+    name: string;
+    cost: "action" | "bonus action" | "no action";
+    description: string;
+    target: "self" | "any";
+    modes: string[];
+    /** null for features without a limited number of uses */
+    uses: number | null;
+    max_uses: number | null;
+    available: boolean;
+}
+
 export interface AoETargetingConfig {
     spell?: CharacterSpell | null;
     spellLevel?: number;
@@ -583,6 +603,7 @@ export interface AoETargetingConfig {
     damageFormula?: string;
     damageType?: string;
     chosenDamageType?: string;
+    overchannel?: boolean;
     isHealing?: boolean;
     halfOnSave?: boolean;
     requiresConcentration?: boolean;

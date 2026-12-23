@@ -463,6 +463,13 @@ export function CombatLog({
                         ) : null}
                     </div>
 
+                    {/* What else the attack did, such as a feature that knocked the target prone */}
+                    {(action.description?.split('|') ?? []).slice(2).map((note, i) => (
+                        <div key={i} className="text-[#d1cdb8]/75 text-[11px] font-lora">
+                            {note.trim()}
+                        </div>
+                    ))}
+
                     {/* Damage line */}
                     {action.hit && action.damage_amount !== undefined && (
                         <div className="font-fira-sans font-bold text-sm text-[#e06666]">

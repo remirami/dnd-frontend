@@ -62,6 +62,8 @@ export const combatApi = {
         use_bardic_inspiration?: boolean;
         cleave_target_id?: number;
         power_attack?: boolean;
+        cunning_strike?: string[];
+        brutal_strike?: string[];
     }) =>
         apiClient.post<any>(`/combat/sessions/${sessionId}/attack/`, data),
 
@@ -86,6 +88,7 @@ export const combatApi = {
         metamagic?: string;
         twinned_target_id?: number;
         careful_target_ids?: number[];
+        overchannel?: boolean;
     }) =>
         apiClient.post<{
             message: string;

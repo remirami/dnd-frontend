@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { CombatParticipant, CharacterSpell, AoETargetingConfig } from "@/lib/types/combat";
+import { ClassActionCard, StrikeOptions } from "@/components/combat/ClassActions";
 import { getAoESpellConfig } from "@/lib/data/spellAoE";
 import { withSrdArea } from "@/lib/data/srdSpells";
 import { classifySpell, isCombatSpell } from "@/lib/data/spellClassification";
@@ -17,7 +18,7 @@ interface ActionDockProps {
     gauntletRunId: number | null;
     isAttacking: boolean;
     currentIsIncapacitated: boolean;
-    onAttack: (attackName: string, attackBonus: number, options?: { advantage?: boolean; disadvantage?: boolean; dm_override?: boolean; inspiration?: boolean; is_ranged?: boolean; smite_slot_level?: number; use_divine_smite?: boolean; use_sneak_attack?: boolean; use_bardic_inspiration?: boolean; cleave_target_id?: number; power_attack?: boolean }) => void;
+    onAttack: (attackName: string, attackBonus: number, options?: { advantage?: boolean; disadvantage?: boolean; dm_override?: boolean; inspiration?: boolean; is_ranged?: boolean; smite_slot_level?: number; use_divine_smite?: boolean; use_sneak_attack?: boolean; use_bardic_inspiration?: boolean; cleave_target_id?: number; power_attack?: boolean; cunning_strike?: string[]; brutal_strike?: string[] }) => void;
     // Weapon & Spell data
     characterWeapons: Array<{
         name: string;
@@ -170,6 +171,12 @@ export function computeRollPrediction(
     if (attacker?.reckless_attack_active && isMelee) {
         advReasons.push('Reckless Attack');
     }
+    if (attacker?.feature_uses?.steady_aim) {
+        advReasons.push('Steady Aim');
+    }
+    if (target && attacker?.feature_uses?.studied?.target === target.id) {
+        advReasons.push('Studied Attacks');
+    }
 
     // 5e Grappler Feat: Advantage on attack rolls against a creature you are grappling
     if (attacker?.has_grappler_feat && target && (target.grappled_by_id === attacker.id || attacker.grappling_target_id === target.id)) {
@@ -296,6 +303,8 @@ export function ActionDock({
     const [preserveLifeTargetId, setPreserveLifeTargetId] = useState<number | null>(null);
     const [preserveLifeAmount, setPreserveLifeAmount] = useState<number>(5);
     const [usePowerAttack, setUsePowerAttack] = useState<boolean>(false);
+    const [cunningStrikes, setCunningStrikes] = useState<string[]>([]);
+    const [brutalStrikes, setBrutalStrikes] = useState<string[]>([]);
 
     // Sorcerer Font of Magic details
     const isSorcerer = Boolean(
@@ -547,6 +556,7 @@ export function ActionDock({
     const isGauntlet = !!gauntletRunId;
     const activeSpellFilter = isGauntlet ? 'combat' : spellFilterMode;
 
+    const classActions = currentParticipant?.class_actions ?? [];
     const totalFeatureCount = 
         (isBarbarian ? (canReckless ? 2 : 1) : 0) + 
         (isFighter ? (hasActionSurge ? 2 : 1) : 0) + 
@@ -557,10 +567,26 @@ export function ActionDock({
         (isDruid ? 1 : 0) +
         (hasArcaneRecovery ? 1 : 0) +
         (canCunningAction ? 1 : 0) + 
+        classActions.length +
         characterFeats.length + 
         (charFeatures.length || 0);
 
+    const cunningOptions = currentParticipant?.cunning_strikes ?? [];
+    const brutalOptions = recklessActive ? (currentParticipant?.brutal_strikes ?? []) : [];
+    const sneakDiceCount = parseInt(currentParticipant?.sneak_attack_dice ?? "0") || 0;
+
     const getAttackOptions = (isMelee: boolean = true) => {
+        const pick = (chosen: string[], options: Array<{ name: string }>) => {
+            const valid = chosen.filter((name) => options.some((o) => o.name === name));
+            return valid.length > 0 ? valid : undefined;
+        };
+        const strikes = {
+            cunning_strike: useSneakAttack && !sneakAttackUsed ? pick(cunningStrikes, cunningOptions) : undefined,
+            brutal_strike: pick(brutalStrikes, brutalOptions),
+        };
+        // They're for one attack
+        setCunningStrikes([]);
+        setBrutalStrikes([]);
         if (openDrawer === 'test' && !gauntletRunId && dmOverrideMode !== 'auto') {
             return {
                 dm_override: true,
@@ -572,6 +598,7 @@ export function ActionDock({
                 use_sneak_attack: useSneakAttack && isRogue,
                 use_bardic_inspiration: useBardicInspiration,
                 power_attack: usePowerAttack,
+                ...strikes,
             };
         }
         const pred = computeRollPrediction(currentParticipant, targetParticipant, isMelee, useInspiration, allParticipants);
@@ -586,6 +613,7 @@ export function ActionDock({
             use_sneak_attack: useSneakAttack && isRogue,
             use_bardic_inspiration: useBardicInspiration,
             power_attack: usePowerAttack,
+            ...strikes,
         };
         if (useInspiration) {
             setUseInspiration(false);
@@ -766,7 +794,7 @@ export function ActionDock({
                                 characterWeapons.length > 0 ? (
                                     <div className="space-y-3">
                                         {/* Attack Feature Enhancers (Divine Smite, Sneak Attack, Bardic Die) */}
-                                        {(hasDivineSmite || hasSneakAttack) && (
+                                        {(hasDivineSmite || hasSneakAttack || brutalOptions.length > 0) && (
                                             <div className="flex flex-wrap items-center gap-2 p-2 rounded-lg bg-[#0c0d14] border border-[#c5a059]/25 text-xs">
                                                 <span className="font-cinzel text-[11px] text-[#e0bc75] font-bold">Attack Options:</span>
                                                 {isPaladin && hasDivineSmite && (
@@ -812,6 +840,26 @@ export function ActionDock({
                                                             <span className="text-[10px] text-slate-500 font-lora italic">(Turn Used)</span>
                                                         )}
                                                     </div>
+                                                )}
+
+                                                {cunningOptions.length > 0 && useSneakAttack && !sneakAttackUsed && (
+                                                    <StrikeOptions
+                                                        label="Cunning Strike"
+                                                        options={cunningOptions}
+                                                        limit={currentParticipant?.cunning_strike_limit ?? 1}
+                                                        budget={sneakDiceCount}
+                                                        selected={cunningStrikes}
+                                                        onChange={setCunningStrikes}
+                                                    />
+                                                )}
+                                                {brutalOptions.length > 0 && (
+                                                    <StrikeOptions
+                                                        label="Brutal Strike"
+                                                        options={brutalOptions}
+                                                        limit={currentParticipant?.brutal_strike_limit ?? 1}
+                                                        selected={brutalStrikes}
+                                                        onChange={setBrutalStrikes}
+                                                    />
                                                 )}
 
                                                 <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-[#181a24] border border-purple-500/40">
@@ -1302,6 +1350,20 @@ export function ActionDock({
                         <div className="space-y-4">
                             {/* Active Combat Features Row */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                                {currentParticipant && onUseFeature && classActions.map((action) => (
+                                    <ClassActionCard
+                                        key={action.name}
+                                        action={action}
+                                        actor={currentParticipant}
+                                        participants={allParticipants}
+                                        initialTargetId={targetParticipant?.id}
+                                        onUse={async (name, targetId, mode) => {
+                                            await onUseFeature(name, 0, targetId, false, mode ? { mode } : undefined);
+                                            setOpenDrawer(null);
+                                        }}
+                                    />
+                                ))}
+
                                 {/* Paladin: Lay on Hands */}
                                 {isPaladin && (
                                     <div className="p-3 rounded-lg bg-[#181a24] border border-[#c5a059]/50 shadow-[0_0_15px_rgba(197,160,89,0.15)] flex flex-col gap-2">

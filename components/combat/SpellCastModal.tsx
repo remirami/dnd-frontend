@@ -213,6 +213,7 @@ export interface SpellCastModalProps {
         twinnedTargetId?: number;
         carefulTargetIds?: number[];
         chosenDamageType?: string;
+        overchannel?: boolean;
     }) => Promise<void>;
     onStartAoETargeting?: (config: AoETargetingConfig) => void;
 }
@@ -319,6 +320,8 @@ function SpellCastModalContent({
     const [selectedMetamagic, setSelectedMetamagic] = useState<string | null>(null);
     const [twinnedTargetId, setTwinnedTargetId] = useState<number | null>(null);
     const [carefulTargetIds, setCarefulTargetIds] = useState<number[]>([]);
+    // Evoker: the highest damage from a level 1-5 slot
+    const [wantsOverchannel, setWantsOverchannel] = useState(false);
     const twinnedCost = caster.uses_srd_5_2 ? 1 : Math.max(1, isRitual ? 0 : selectedLevel);
     // SRD 5.2: only spells that a higher slot gives more targets
     const canTwin = !caster.twinned_spells || caster.twinned_spells.includes(spellNameLower);
@@ -329,6 +332,9 @@ function SpellCastModalContent({
         return withSrdArea(getAoESpellConfig(spell.name, spellDescription, mechanics.range), spell.spell_details);
     }, [spell.name, spell.spell_details, spellDescription, mechanics.range]);
     const isHealingSpell = !!mechanics.isHealing || !!aoeDef?.isHealing;
+    const canOverchannel =
+        !!caster.can_overchannel && !isHealingSpell && !isRitual && selectedLevel >= 1 && selectedLevel <= 5;
+    const overchannels = canOverchannel && wantsOverchannel;
     const isAoE = srd ? !!aoeDef : (!!mechanics.isAoE || isAoESpell(spell.name, spellDescription, mechanics.range)) && (!!aoeDef || !!mechanics.isAoE);
     const isBonusAction = !!mechanics.isBonusAction || !!aoeDef?.isBonusAction || (mechanics.castingTime?.toLowerCase().includes("bonus") ?? false);
     const isMultiMissile = spellNameLower === "magic missile";
@@ -825,6 +831,7 @@ function SpellCastModalContent({
                     ? carefulTargetIds
                     : undefined,
             chosenDamageType,
+            overchannel: overchannels || undefined,
         });
         onClose();
     };
@@ -944,6 +951,26 @@ function SpellCastModalContent({
                                 </p>
                             )}
                         </div>
+                    )}
+
+                    {canOverchannel && (
+                        <label className="flex items-start gap-2 p-3 rounded-lg border border-red-500/40 bg-red-950/20 text-xs cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={wantsOverchannel}
+                                onChange={(e) => setWantsOverchannel(e.target.checked)}
+                                className="mt-0.5 cursor-pointer accent-red-500"
+                            />
+                            <span>
+                                <span className="font-cinzel font-bold text-red-200">Overchannel</span>
+                                <span className="block text-[11px] text-[#d1cdb8]/80 font-lora">
+                                    If this spell deals damage, it deals the most it can.{" "}
+                                    {caster.overchannel_used
+                                        ? `You take ${(caster.overchannel_used + 1) * selectedLevel}d12 necrotic damage.`
+                                        : "The first use after a long rest doesn't hurt you."}
+                                </span>
+                            </span>
+                        </label>
                     )}
 
                     {/* Metamagic Selection (Sorcerer Feature) */}
@@ -1544,6 +1571,7 @@ function SpellCastModalContent({
                                         damageFormula: computedFormula || aoeDef?.damageFormula || "",
                                         damageType: mechanics.damageType || aoeDef?.damageType,
                                         chosenDamageType,
+                                        overchannel: overchannels || undefined,
                                         isHealing: isHealingSpell,
                                         halfOnSave: mechanics.halfOnSave ?? aoeDef?.halfOnSave ?? true,
                                         requiresConcentration: mechanics.requiresConcentration || aoeDef?.requiresConcentration,
