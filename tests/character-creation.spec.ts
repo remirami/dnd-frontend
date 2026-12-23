@@ -105,6 +105,9 @@ test.describe('Character Creation Wizard (SRD 5.2 / 2024)', () => {
 
     // Verify species label is "Species" for 2024 rules (not "Race")
     await expect(page.locator('text=Species *')).toBeVisible();
+
+    // The older rules aren't offered any more
+    await expect(page.getByRole('button', { name: /2014/ })).toHaveCount(0);
   });
 
   test('allows selecting species, class, and background to proceed', async ({ page }) => {

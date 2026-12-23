@@ -116,7 +116,7 @@ export default function ParchmentScroll({ className = "" }: ParchmentScrollProps
         {/* Footer Link / CTA */}
         <div className="relative z-10 pt-3 mt-2 border-t border-[#c5a059]/20 flex items-center justify-between text-[11px]">
           <span className="text-[10px] text-[#d1cdb8]/60 font-fira-sans italic">
-            2,321 SRD Monsters
+            SRD 5.2 Monsters
           </span>
           <Link
             href="/bestiary"
