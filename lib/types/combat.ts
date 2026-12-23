@@ -290,6 +290,8 @@ export interface CombatParticipant {
     cunning_strike_limit?: number;
     brutal_strikes?: Array<{ name: string }>;
     brutal_strike_limit?: number;
+    /** A spell they concentrate on and can use again without another slot, such as Call Lightning */
+    repeatable_spell?: { spell: string; level: number; round: number } | null;
     can_overchannel?: boolean;
     overchannel_used?: number;
     second_wind_used?: boolean;

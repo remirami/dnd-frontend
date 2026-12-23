@@ -278,7 +278,7 @@ interface BattleGridProps {
     isOperating?: boolean;
     aoeTargeting?: AoETargetingConfig | null;
     aoeHoverPreview?: AoETargetingConfig | null;
-    onConfirmAoECast?: (data: { targetIds: number[] }) => Promise<void>;
+    onConfirmAoECast?: (data: { targetIds: number[]; areaX?: number; areaY?: number }) => Promise<void>;
     onCancelAoETargeting?: () => void;
     environmentalEffects?: EnvironmentalEffect[];
     onSwitchToDuel?: () => void;
@@ -667,6 +667,9 @@ function BattleGridComponent({
             toxic?: boolean;
             fire?: boolean;
             radiant?: boolean;
+            swarm?: boolean;
+            spirits?: boolean;
+            icy?: boolean;
             difficult?: boolean;
         }>();
         if (!environmentalEffects || environmentalEffects.length === 0) return map;
@@ -675,13 +678,19 @@ function BattleGridComponent({
             for (let r = 0; r < ROWS; r++) {
                 const tileX = c * 5;
                 const tileY = r * 5;
-                let greased = false, fogged = false, webbed = false, darkness = false, spikes = false, toxic = false, fire = false, radiant = false, difficult = false;
+                let greased = false, fogged = false, webbed = false, darkness = false, spikes = false, toxic = false, fire = false, radiant = false, swarm = false, spirits = false, icy = false, difficult = false;
                 for (const eff of environmentalEffects) {
                     if (eff.is_active === false) continue;
                     if (eff.effect_type === "terrain") {
                         if (eff.terrain_type === "mud" && eff.cover_area_x != null && eff.cover_area_y != null) {
                             if (Math.max(Math.abs(tileX - eff.cover_area_x), Math.abs(tileY - eff.cover_area_y)) <= (eff.cover_area_radius ?? 5)) {
                                 greased = true;
+                                difficult = true;
+                            }
+                        }
+                        if (eff.terrain_type === "ice" && eff.cover_area_x != null && eff.cover_area_y != null) {
+                            if (Math.hypot(tileX - eff.cover_area_x, tileY - eff.cover_area_y) <= (eff.cover_area_radius ?? 20) + 1.0) {
+                                icy = true;
                                 difficult = true;
                             }
                         }
@@ -714,7 +723,12 @@ function BattleGridComponent({
                             } else if (eff.hazard_type === "spike_growth") {
                                 spikes = true;
                                 difficult = true;
-                            } else if (eff.hazard_type === "wall_of_fire") {
+                            } else if (eff.hazard_type === "insects") {
+                                swarm = true;
+                                difficult = true;
+                            } else if (eff.hazard_type === "spirits") {
+                                spirits = true;
+                            } else if (eff.hazard_type === "wall_of_fire" || eff.hazard_type === "fire_cloud") {
                                 fire = true;
                             } else if (eff.hazard_type === "moonbeam") {
                                 radiant = true;
@@ -722,8 +736,8 @@ function BattleGridComponent({
                         }
                     }
                 }
-                if (greased || fogged || webbed || darkness || spikes || toxic || fire || radiant || difficult) {
-                    map.set(`${c},${r}`, { greased, fogged, webbed, darkness, spikes, toxic, fire, radiant, difficult });
+                if (greased || fogged || webbed || darkness || spikes || toxic || fire || radiant || swarm || spirits || icy || difficult) {
+                    map.set(`${c},${r}`, { greased, fogged, webbed, darkness, spikes, toxic, fire, radiant, swarm, spirits, icy, difficult });
                 }
             }
         }
@@ -1356,7 +1370,9 @@ function BattleGridComponent({
             if (!confirmed) return;
         }
 
-        await onConfirmAoECast({ targetIds });
+        // Where the area is, for spells that stay on the battlefield
+        const [areaX, areaY] = isCasterCentered ? [curX, curY] : [targetX, targetY];
+        await onConfirmAoECast({ targetIds, areaX, areaY });
     };
 
     // Handle tile click
@@ -1551,10 +1567,13 @@ function BattleGridComponent({
                         {/* One-click Confirm Button */}
                         <button
                             type="button"
-                            onClick={() => handleAoEClick(curX, curY)}
-                            className="px-3 py-1 rounded bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-cinzel font-bold cursor-pointer transition-all shadow-[0_0_12px_rgba(251,191,36,0.4)] whitespace-nowrap"
+                            onClick={() => handleAoEClick(centerCol * 5, centerRow * 5)}
+                            // Without an aimed square, the spell would land on the caster and use up the slot
+                            disabled={!isCasterCentered && !hoveredCell}
+                            title={!isCasterCentered && !hoveredCell ? "Click a square on the battlefield to cast there" : undefined}
+                            className="px-3 py-1 rounded bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:cursor-not-allowed text-stone-950 text-xs font-cinzel font-bold cursor-pointer transition-all shadow-[0_0_12px_rgba(251,191,36,0.4)] whitespace-nowrap"
                         >
-                            ✓ {aoeTargeting.isFeature ? `Invoke ${aoeTargeting.featureName}` : 'Confirm Cast'}
+                            {!isCasterCentered && !hoveredCell ? '🎯 Click a square to aim' : `✓ ${aoeTargeting.isFeature ? `Invoke ${aoeTargeting.featureName}` : 'Confirm Cast'}`}
                         </button>
 
                         {onCancelAoETargeting && (
@@ -1929,6 +1948,10 @@ function BattleGridComponent({
                                 const isToxicGasTile = !!env?.toxic;
                                 const isFireTile = !!env?.fire;
                                 const isRadiantTile = !!env?.radiant;
+                                const spellMarker = env?.swarm ? { icon: "🦗", label: "Insects" }
+                                    : env?.spirits ? { icon: "👻", label: "Spirits" }
+                                    : env?.icy ? { icon: "🧊", label: "Ice" }
+                                    : null;
 
                                 const distFromCur = getChebyshevDist(curX, curY, tileX, tileY);
                                 const isHovered =
@@ -2113,8 +2136,17 @@ function BattleGridComponent({
                                             </div>
                                         )}
 
+                                        {!occupant && !terrain && !isDarknessTile && !isGreasedTile && !isFireTile && !isRadiantTile && !isWebbedTile && !isSpikeGrowthTile && !isToxicGasTile && !isFoggedTile && spellMarker && (
+                                            <div className="relative z-1 flex flex-col items-center justify-center pointer-events-none">
+                                                <span className="text-xs leading-none filter drop-shadow">{spellMarker.icon}</span>
+                                                <span className="text-[6px] sm:text-[7px] font-fira-sans uppercase font-bold text-sky-200 bg-slate-900/90 px-0.5 rounded-sm mt-0.5 border border-sky-600/50">
+                                                    {spellMarker.label}
+                                                </span>
+                                            </div>
+                                        )}
+
                                         {/* Empty Reachable Indicator Pip */}
-                                        {!occupant && !terrain && !isDarknessTile && !isGreasedTile && !isWebbedTile && !isSpikeGrowthTile && !isToxicGasTile && !isFoggedTile && isReachable && (
+                                        {!occupant && !terrain && !isDarknessTile && !isGreasedTile && !isWebbedTile && !isSpikeGrowthTile && !isToxicGasTile && !isFoggedTile && !spellMarker && isReachable && (
                                             <div className="w-1.5 h-1.5 rounded-full bg-cyan-400/60 shadow-[0_0_6px_rgba(34,211,238,0.7)]" />
                                         )}
 

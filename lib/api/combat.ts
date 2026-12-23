@@ -72,6 +72,9 @@ export const combatApi = {
         caster_id: number;
         target_id?: number | null;
         target_ids?: number[];
+        /** The middle of the aimed area, in feet */
+        area_x?: number;
+        area_y?: number;
         spell_name: string;
         spell_level?: number;
         save_type?: string;
