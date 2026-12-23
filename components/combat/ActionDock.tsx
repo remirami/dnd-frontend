@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { CombatParticipant, CharacterSpell, AoETargetingConfig } from "@/lib/types/combat";
-import { isAoESpell, getAoESpellConfig } from "@/lib/data/spellAoE";
+import { getAoESpellConfig } from "@/lib/data/spellAoE";
+import { withSrdArea } from "@/lib/data/srdSpells";
 import { classifySpell, isCombatSpell } from "@/lib/data/spellClassification";
 import { WeaponMasteryBadge } from "@/components/combat/WeaponMasteryBadge";
 
@@ -948,8 +949,8 @@ export function ActionDock({
                                                             const disabled = !hasAttacksLeft || currentIsIncapacitated || isAttacking || (noSlots && !spell.is_ritual);
                                                             const spellRange = spell.range || spell.spell_details?.range;
                                                             const spellDesc = spell.description || spell.spell_details?.description;
-                                                            const isAoE = isAoESpell(spell.name, spellDesc, spellRange);
-                                                            const aoeConfig = getAoESpellConfig(spell.name, spellDesc, spellRange);
+                                                            const aoeConfig = withSrdArea(getAoESpellConfig(spell.name, spellDesc, spellRange), spell.spell_details);
+                                                            const isAoE = !!aoeConfig;
 
                                                             const handleAoECastDefault = () => {
                                                                 if (isUpcastOnly && onSelectSpell) {

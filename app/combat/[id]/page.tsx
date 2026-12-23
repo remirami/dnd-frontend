@@ -671,6 +671,7 @@ export default function CombatPage() {
         metamagic?: string;
         twinnedTargetId?: number;
         carefulTargetIds?: number[];
+        chosenDamageType?: string;
     }) => {
         const current = getCurrentParticipant();
         if (!current) return;
@@ -710,6 +711,7 @@ export default function CombatPage() {
                 metamagic: data.metamagic,
                 twinned_target_id: data.twinnedTargetId,
                 careful_target_ids: data.carefulTargetIds,
+                damage_type_name: data.chosenDamageType,
             });
 
             if (res.data) {
@@ -1365,6 +1367,7 @@ export default function CombatPage() {
             isBonusAction: config.isBonusAction,
             castingTime: config.castingTime,
             halfOnSave: config.halfOnSave ?? true,
+            chosenDamageType: config.chosenDamageType,
         });
     };
 

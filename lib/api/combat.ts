@@ -76,6 +76,7 @@ export const combatApi = {
         save_dc?: number;
         damage_string?: string;
         damage_type?: number;
+        damage_type_name?: string;
         is_healing?: boolean;
         is_ritual?: boolean;
         requires_concentration?: boolean;

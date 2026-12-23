@@ -113,6 +113,35 @@ export interface CharacterItem {
     item_details: CharacterItemDetails | null;
 }
 
+type SaveAbility = "DEX" | "CON" | "WIS" | "STR" | "INT" | "CHA";
+
+/** What an SRD 5.2 spell does in combat. The backend uses the same data. */
+export interface SpellMechanics {
+    damage?: string;
+    damage_type?: string;
+    damage_types?: string[]; // the caster chooses, unless random_damage_type
+    random_damage_type?: boolean;
+    damage2?: string;
+    damage2_type?: string;
+    upcast_dice?: number;
+    upcast_dice2?: number;
+    save_type?: SaveAbility;
+    half_on_save?: boolean;
+    attack?: "ranged" | "melee";
+    condition?: string;
+    healing?: string;
+    healing_adds_modifier?: boolean;
+    upcast_healing?: number;
+    upcast_healing_dice?: number;
+    area?: { shape: "sphere" | "cone" | "line" | "cube" | "cylinder" | "emanation"; size: number };
+    burst?: string;
+    burst_type?: string;
+    burst_save?: SaveAbility;
+    burst_upcast_dice?: number;
+    after_hit?: "melee" | "weapon";
+    target_range?: string;
+}
+
 export interface CharacterSpellDetails {
     id: number;
     name: string;
@@ -128,6 +157,7 @@ export interface CharacterSpellDetails {
     description?: string;
     higher_level?: string;
     duration?: string;
+    mechanics?: SpellMechanics | null;
     damage_progression?: Array<{
         spell_slot_level: number;
         damage_dice: string;
@@ -545,6 +575,7 @@ export interface AoETargetingConfig {
     saveDc?: number;
     damageFormula?: string;
     damageType?: string;
+    chosenDamageType?: string;
     isHealing?: boolean;
     halfOnSave?: boolean;
     requiresConcentration?: boolean;
