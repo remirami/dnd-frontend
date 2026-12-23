@@ -29,6 +29,7 @@ import { FeatureSelectionDialog } from "./components/FeatureSelectionDialog";
 import { SkillsAndSaves } from "./components/SkillsAndSaves";
 import { DiceRoller } from "@/components/DiceRoller";
 import { Edit, ArrowLeft } from "lucide-react";
+import { FeatureDescription } from "./components/FeatureDescription";
 
 // 5e SRD XP thresholds
 const XP_THRESHOLDS: Record<number, number> = {
@@ -960,7 +961,7 @@ export default function CharacterDetailsPage() {
                                                                     </span>
                                                                 )}
                                                             </div>
-                                                            <p className="text-xs sm:text-sm text-[#d1cdb8]/80 leading-relaxed">{firstFeature.description}</p>
+                                                            <FeatureDescription text={firstFeature.description} />
 
                                                             {group.map((f, idx) => (
                                                                 f.options && f.options.length > 0 && (

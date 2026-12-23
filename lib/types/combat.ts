@@ -284,7 +284,10 @@ export interface CombatParticipant {
     has_reckless_attack?: boolean;
     is_fighter?: boolean;
     has_action_surge?: boolean;
+    uses_srd_5_2?: boolean;
     second_wind_used?: boolean;
+    second_wind_remaining?: number;
+    second_wind_max?: number;
     action_surge_used?: boolean;
     action_surge_available?: boolean;
     character_level?: number;
@@ -301,6 +304,10 @@ export interface CombatParticipant {
     is_cleric?: boolean;
     can_turn_undead?: boolean;
     destroy_undead_cr?: number | null;
+    sear_undead_dice?: string | null;
+    can_turn_the_unholy?: boolean;
+    known_metamagic?: string[] | null;
+    twinned_spells?: string[] | null;
     is_monk?: boolean;
     ki_pool_remaining?: number;
     ki_pool_max?: number;

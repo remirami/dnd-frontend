@@ -88,7 +88,7 @@ export function FeatureSelectionDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md bg-[#10121a]/98 text-slate-100 border border-[#c5a059]/60 shadow-[0_8px_36px_rgba(0,0,0,0.85)] backdrop-blur-xl font-lora">
+            <DialogContent className="max-w-lg bg-[#10121a]/98 text-slate-100 border border-[#c5a059]/60 shadow-[0_8px_36px_rgba(0,0,0,0.85)] backdrop-blur-xl font-lora">
                 <DialogHeader className="border-b border-[#c5a059]/20 pb-3">
                     <DialogTitle className="font-cinzel text-lg font-bold text-[#c5a059] tracking-wide flex items-center gap-2">
                         <Sparkles className="w-4 h-4 text-[#c5a059]/80" />
@@ -156,6 +156,11 @@ export function FeatureSelectionDialog({
                                                         </span>
                                                     )}
                                                 </Label>
+                                                {feature.option_descriptions?.[option] && (
+                                                    <p className="text-xs text-[#d1cdb8]/60 leading-snug whitespace-pre-line">
+                                                        {feature.option_descriptions[option]}
+                                                    </p>
+                                                )}
                                             </div>
                                         </div>
                                     );

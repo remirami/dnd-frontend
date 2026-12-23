@@ -314,12 +314,14 @@ function SpellCastModalContent({
         0;
     const hasMetamagic =
         isSorcerer &&
-        ((caster.level || caster.character?.level || 1) >= 3 || !!caster.has_metamagic);
+        ((caster.level || caster.character?.level || 1) >= (caster.uses_srd_5_2 ? 2 : 3) || !!caster.has_metamagic);
 
     const [selectedMetamagic, setSelectedMetamagic] = useState<string | null>(null);
     const [twinnedTargetId, setTwinnedTargetId] = useState<number | null>(null);
     const [carefulTargetIds, setCarefulTargetIds] = useState<number[]>([]);
-    const twinnedCost = Math.max(1, isRitual ? 0 : selectedLevel);
+    const twinnedCost = caster.uses_srd_5_2 ? 1 : Math.max(1, isRitual ? 0 : selectedLevel);
+    // SRD 5.2: only spells that a higher slot gives more targets
+    const canTwin = !caster.twinned_spells || caster.twinned_spells.includes(spellNameLower);
 
     // Target selection state
     const spellDescription = spell.description || spell.spell_details?.description;
@@ -988,7 +990,7 @@ function SpellCastModalContent({
                                         cost: twinnedCost,
                                         tagline: "2nd Target",
                                         desc: "Target a second creature in range.",
-                                        available: !isAoE && !isSelfSpell && sorceryPointsCurrent >= twinnedCost,
+                                        available: canTwin && !isAoE && !isSelfSpell && sorceryPointsCurrent >= twinnedCost,
                                     },
                                     {
                                         id: "subtle",
@@ -1028,7 +1030,12 @@ function SpellCastModalContent({
                                     },
                                 ].map((meta) => {
                                     const isSelected = selectedMetamagic === meta.id;
-                                    const isDisabled = !meta.available;
+                                    // Someone who hasn't picked their Metamagic yet can use any of it
+                                    const isKnown =
+                                        !meta.id ||
+                                        !caster.known_metamagic ||
+                                        caster.known_metamagic.includes(`${meta.name} Spell`);
+                                    const isDisabled = !meta.available || !isKnown;
 
                                     return (
                                         <button
