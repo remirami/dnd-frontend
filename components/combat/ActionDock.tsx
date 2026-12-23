@@ -478,6 +478,8 @@ export function ActionDock({
     const paladinLevel = charData?.level || currentParticipant?.character?.level || 1;
     const lohMax = currentParticipant?.max_lay_on_hands_pool ?? (paladinLevel * 5);
     const lohPool = currentParticipant?.lay_on_hands_pool ?? lohMax;
+    // A bonus action in SRD 5.2, an action in the 2014 rules
+    const canLayOnHands = currentParticipant?.uses_srd_5_2 ? !currentParticipant.bonus_action_used : hasAttacksLeft;
     const hasDivineSmite = isPaladin && (paladinLevel >= 2 || !!currentParticipant?.has_divine_smite);
     const sacredWeaponActive = !!currentParticipant?.feature_uses?.sacred_weapon_active;
 
@@ -1377,7 +1379,7 @@ export function ActionDock({
                                             </span>
                                         </div>
                                         <p className="text-[10px] text-[#d1cdb8]/70 italic font-lora">
-                                            Action • Touch creature to restore HP or spend 5 HP to cure poison.
+                                            {currentParticipant?.uses_srd_5_2 ? "Bonus Action" : "Action"} • Touch creature to restore HP or spend 5 HP to cure poison.
                                         </p>
 
                                         {/* Target Ally Picker */}
@@ -1413,7 +1415,7 @@ export function ActionDock({
                                             />
                                             <Button
                                                 size="sm"
-                                                disabled={!hasAttacksLeft || currentIsIncapacitated || isAttacking || isOperating || lohPool <= 0}
+                                                disabled={!canLayOnHands || currentIsIncapacitated || isAttacking || isOperating || lohPool <= 0}
                                                 onClick={async () => {
                                                     if (!onUseFeature) return;
                                                     setIsOperating(true);
@@ -1431,7 +1433,7 @@ export function ActionDock({
                                             {lohPool >= 5 && (
                                                 <Button
                                                     size="sm"
-                                                    disabled={!hasAttacksLeft || currentIsIncapacitated || isAttacking || isOperating}
+                                                    disabled={!canLayOnHands || currentIsIncapacitated || isAttacking || isOperating}
                                                     onClick={async () => {
                                                         if (!onUseFeature) return;
                                                         setIsOperating(true);

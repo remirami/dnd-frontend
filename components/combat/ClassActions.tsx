@@ -61,7 +61,7 @@ export function ClassActionCard({ action, actor, participants, initialTargetId, 
                     ))}
                 </select>
             )}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
                 {(action.modes.length > 0 ? action.modes : [undefined]).map((mode) => (
                     <Button
                         key={mode ?? action.name}
