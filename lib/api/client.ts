@@ -1,10 +1,8 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { getApiBaseUrl } from './baseUrl';
 
-const getApiBaseUrl = (): string => {
-  const raw = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
-  const clean = raw.trim().replace(/\/+$/, '');
-  return clean.endsWith('/api') ? clean : `${clean}/api`;
-};
+/** Logins go through the website's own address (see next.config.ts), so that their cookie works. */
+export const AUTH_URL = '/backend-auth';
 
 const apiClient = axios.create({
   baseURL: getApiBaseUrl(),
@@ -16,7 +14,7 @@ const apiClient = axios.create({
 
 // Add auth token to requests
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && config.baseURL !== AUTH_URL) {
     const token = localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -25,97 +23,54 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config;
 });
 
-// Flag and queue for transparent refresh token rotation
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (value?: unknown) => void;
-  reject: (reason?: unknown) => void;
-}> = [];
-
-const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach((promise) => {
-    if (error) {
-      promise.reject(error);
-    } else {
-      promise.resolve(token);
-    }
-  });
-  failedQueue = [];
+const endLogin = () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  const authPages = ['/login', '/register', '/forgot-password', '/reset-password'];
+  if (!authPages.some((page) => window.location.pathname.includes(page))) {
+    window.location.href = '/login';
+  }
 };
 
-// Response interceptor with automatic token refresh
+const renewLogin = async (expired: string | null): Promise<string> => {
+  const renew = async () => {
+    // Another tab may have renewed it while this one waited
+    const current = localStorage.getItem('token');
+    if (current && current !== expired) return current;
+    const response = await axios.post(`${AUTH_URL}/token/refresh`);
+    localStorage.setItem('token', response.data.access);
+    return response.data.access as string;
+  };
+  // One tab at a time: each renewal replaces the cookie that the next one needs
+  return navigator.locks ? navigator.locks.request('renew-login', renew) : renew();
+};
+
+// Requests that fail together share one renewal
+let renewal: Promise<string> | null = null;
+
+// Renew an expired login and try the request again
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
-
-    if (!error.response || error.response.status !== 401 || !originalRequest) {
+    const request = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+    if (
+      typeof window === 'undefined' || error.response?.status !== 401 ||
+      !request || request._retry || request.baseURL === AUTH_URL
+    ) {
       return Promise.reject(error);
     }
+    request._retry = true;
 
-    // Do not attempt refresh on login or refresh endpoints
-    const requestUrl = originalRequest.url || '';
-    if (requestUrl.includes('/auth/login/') || requestUrl.includes('/auth/token/refresh/')) {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-      }
-      return Promise.reject(error);
-    }
-
-    // If already retried once, reject
-    if (originalRequest._retry) {
-      return Promise.reject(error);
-    }
-
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        failedQueue.push({ resolve, reject });
-      })
-        .then((token) => {
-          originalRequest.headers.Authorization = `Bearer ${token}`;
-          return apiClient(originalRequest);
-        })
-        .catch((err) => Promise.reject(err));
-    }
-
-    originalRequest._retry = true;
-    isRefreshing = true;
-
+    const sent = String(request.headers.Authorization ?? '').replace('Bearer ', '') || null;
     try {
-      const response = await axios.post(
-        `${apiClient.defaults.baseURL}/auth/token/refresh/`,
-        {},
-        { withCredentials: true }
-      );
-
-      const newAccessToken = response.data.access;
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('token', newAccessToken);
-      }
-
-      apiClient.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
-      originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
-      processQueue(null, newAccessToken);
-      return apiClient(originalRequest);
-    } catch (refreshError) {
-      processQueue(refreshError, null);
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        // Only redirect to login if not already on an auth page
-        if (!window.location.pathname.includes('/login') && 
-            !window.location.pathname.includes('/register') &&
-            !window.location.pathname.includes('/forgot-password') &&
-            !window.location.pathname.includes('/reset-password')) {
-          window.location.href = '/login';
-        }
-      }
-      return Promise.reject(refreshError);
-    } finally {
-      isRefreshing = false;
+      renewal ??= renewLogin(sent).finally(() => { renewal = null; });
+      await renewal;
+    } catch (renewalError) {
+      // Only a refusal ends the login, not a backend that is starting up or unreachable
+      if (axios.isAxiosError(renewalError) && renewalError.response?.status === 401) endLogin();
+      return Promise.reject(renewalError);
     }
+    return apiClient(request);
   }
 );
 
