@@ -1568,9 +1568,12 @@ function BattleGridComponent({
                         <button
                             type="button"
                             onClick={() => handleAoEClick(centerCol * 5, centerRow * 5)}
-                            className="px-3 py-1 rounded bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-cinzel font-bold cursor-pointer transition-all shadow-[0_0_12px_rgba(251,191,36,0.4)] whitespace-nowrap"
+                            // Without an aimed square, the spell would land on the caster and use up the slot
+                            disabled={!isCasterCentered && !hoveredCell}
+                            title={!isCasterCentered && !hoveredCell ? "Click a square on the battlefield to cast there" : undefined}
+                            className="px-3 py-1 rounded bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:cursor-not-allowed text-stone-950 text-xs font-cinzel font-bold cursor-pointer transition-all shadow-[0_0_12px_rgba(251,191,36,0.4)] whitespace-nowrap"
                         >
-                            ✓ {aoeTargeting.isFeature ? `Invoke ${aoeTargeting.featureName}` : 'Confirm Cast'}
+                            {!isCasterCentered && !hoveredCell ? '🎯 Click a square to aim' : `✓ ${aoeTargeting.isFeature ? `Invoke ${aoeTargeting.featureName}` : 'Confirm Cast'}`}
                         </button>
 
                         {onCancelAoETargeting && (
