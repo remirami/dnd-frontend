@@ -5,7 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { CombatParticipant, CharacterSpell, AoETargetingConfig } from "@/lib/types/combat";
-import { isAoESpell, getAoESpellConfig } from "@/lib/data/spellAoE";
+import { ClassActionCard, StrikeOptions } from "@/components/combat/ClassActions";
+import { getAoESpellConfig } from "@/lib/data/spellAoE";
+import { withSrdArea } from "@/lib/data/srdSpells";
 import { classifySpell, isCombatSpell } from "@/lib/data/spellClassification";
 import { WeaponMasteryBadge } from "@/components/combat/WeaponMasteryBadge";
 
@@ -16,7 +18,7 @@ interface ActionDockProps {
     gauntletRunId: number | null;
     isAttacking: boolean;
     currentIsIncapacitated: boolean;
-    onAttack: (attackName: string, attackBonus: number, options?: { advantage?: boolean; disadvantage?: boolean; dm_override?: boolean; inspiration?: boolean; is_ranged?: boolean; smite_slot_level?: number; use_divine_smite?: boolean; use_sneak_attack?: boolean; use_bardic_inspiration?: boolean; cleave_target_id?: number; power_attack?: boolean }) => void;
+    onAttack: (attackName: string, attackBonus: number, options?: { advantage?: boolean; disadvantage?: boolean; dm_override?: boolean; inspiration?: boolean; is_ranged?: boolean; smite_slot_level?: number; use_divine_smite?: boolean; use_sneak_attack?: boolean; use_bardic_inspiration?: boolean; cleave_target_id?: number; power_attack?: boolean; cunning_strike?: string[]; brutal_strike?: string[] }) => void;
     // Weapon & Spell data
     characterWeapons: Array<{
         name: string;
@@ -169,6 +171,12 @@ export function computeRollPrediction(
     if (attacker?.reckless_attack_active && isMelee) {
         advReasons.push('Reckless Attack');
     }
+    if (attacker?.feature_uses?.steady_aim) {
+        advReasons.push('Steady Aim');
+    }
+    if (target && attacker?.feature_uses?.studied?.target === target.id) {
+        advReasons.push('Studied Attacks');
+    }
 
     // 5e Grappler Feat: Advantage on attack rolls against a creature you are grappling
     if (attacker?.has_grappler_feat && target && (target.grappled_by_id === attacker.id || attacker.grappling_target_id === target.id)) {
@@ -275,6 +283,8 @@ export function ActionDock({
     const [openDrawer, setOpenDrawer] = useState<'weapons' | 'spells' | 'features' | 'consumables' | 'maneuvers' | 'test' | 'fontOfMagic' | null>(null);
 
     // Feature state (Lay on Hands, Smite, Ki, Wild Shape, etc.)
+    // SRD 5.2: Patient Defense and Step of the Wind also have a free version
+    const [spendFocus, setSpendFocus] = useState(true);
     const [lohAmount, setLohAmount] = useState<number>(5);
     const [lohTargetId, setLohTargetId] = useState<number | null>(null);
     const [supplyTargetId, setSupplyTargetId] = useState<number | null>(null);
@@ -293,6 +303,8 @@ export function ActionDock({
     const [preserveLifeTargetId, setPreserveLifeTargetId] = useState<number | null>(null);
     const [preserveLifeAmount, setPreserveLifeAmount] = useState<number>(5);
     const [usePowerAttack, setUsePowerAttack] = useState<boolean>(false);
+    const [cunningStrikes, setCunningStrikes] = useState<string[]>([]);
+    const [brutalStrikes, setBrutalStrikes] = useState<string[]>([]);
 
     // Sorcerer Font of Magic details
     const isSorcerer = Boolean(
@@ -451,6 +463,9 @@ export function ActionDock({
     const actionSurgeUsed = !!currentParticipant?.action_surge_used || !!currentParticipant?.feature_uses?.action_surge_used;
     const actionSurgeAvailable = currentParticipant?.action_surge_available ?? (!actionSurgeUsed && hasActionSurge);
     const secondWindUsed = !!currentParticipant?.second_wind_used || !!currentParticipant?.feature_uses?.second_wind_used;
+    const usesSrd52 = !!currentParticipant?.uses_srd_5_2;
+    const secondWindMax = currentParticipant?.second_wind_max ?? 1;
+    const secondWindRemaining = currentParticipant?.second_wind_remaining ?? (secondWindUsed ? 0 : 1);
     const hasIndomitable = isFighter && fighterLevel >= 9;
     const indomitableUsed = !!currentParticipant?.feature_uses?.indomitable_used;
 
@@ -463,6 +478,8 @@ export function ActionDock({
     const paladinLevel = charData?.level || currentParticipant?.character?.level || 1;
     const lohMax = currentParticipant?.max_lay_on_hands_pool ?? (paladinLevel * 5);
     const lohPool = currentParticipant?.lay_on_hands_pool ?? lohMax;
+    // A bonus action in SRD 5.2, an action in the 2014 rules
+    const canLayOnHands = currentParticipant?.uses_srd_5_2 ? !currentParticipant.bonus_action_used : hasAttacksLeft;
     const hasDivineSmite = isPaladin && (paladinLevel >= 2 || !!currentParticipant?.has_divine_smite);
     const sacredWeaponActive = !!currentParticipant?.feature_uses?.sacred_weapon_active;
 
@@ -475,6 +492,8 @@ export function ActionDock({
     // Monk Ki
     const monkLevel = charData?.level || currentParticipant?.character?.level || 1;
     const kiRemaining = currentParticipant?.ki_pool_remaining ?? (currentParticipant?.feature_uses?.ki_pool_remaining ?? monkLevel);
+    const kiName = usesSrd52 ? 'Focus' : 'Ki';
+    const spendsFocus = !usesSrd52 || (spendFocus && kiRemaining > 0);
     const kiMax = currentParticipant?.ki_pool_max ?? monkLevel;
 
     // Bard Inspiration
@@ -539,6 +558,7 @@ export function ActionDock({
     const isGauntlet = !!gauntletRunId;
     const activeSpellFilter = isGauntlet ? 'combat' : spellFilterMode;
 
+    const classActions = currentParticipant?.class_actions ?? [];
     const totalFeatureCount = 
         (isBarbarian ? (canReckless ? 2 : 1) : 0) + 
         (isFighter ? (hasActionSurge ? 2 : 1) : 0) + 
@@ -549,10 +569,26 @@ export function ActionDock({
         (isDruid ? 1 : 0) +
         (hasArcaneRecovery ? 1 : 0) +
         (canCunningAction ? 1 : 0) + 
+        classActions.length +
         characterFeats.length + 
         (charFeatures.length || 0);
 
+    const cunningOptions = currentParticipant?.cunning_strikes ?? [];
+    const brutalOptions = recklessActive ? (currentParticipant?.brutal_strikes ?? []) : [];
+    const sneakDiceCount = parseInt(currentParticipant?.sneak_attack_dice ?? "0") || 0;
+
     const getAttackOptions = (isMelee: boolean = true) => {
+        const pick = (chosen: string[], options: Array<{ name: string }>) => {
+            const valid = chosen.filter((name) => options.some((o) => o.name === name));
+            return valid.length > 0 ? valid : undefined;
+        };
+        const strikes = {
+            cunning_strike: useSneakAttack && !sneakAttackUsed ? pick(cunningStrikes, cunningOptions) : undefined,
+            brutal_strike: pick(brutalStrikes, brutalOptions),
+        };
+        // They're for one attack
+        setCunningStrikes([]);
+        setBrutalStrikes([]);
         if (openDrawer === 'test' && !gauntletRunId && dmOverrideMode !== 'auto') {
             return {
                 dm_override: true,
@@ -564,6 +600,7 @@ export function ActionDock({
                 use_sneak_attack: useSneakAttack && isRogue,
                 use_bardic_inspiration: useBardicInspiration,
                 power_attack: usePowerAttack,
+                ...strikes,
             };
         }
         const pred = computeRollPrediction(currentParticipant, targetParticipant, isMelee, useInspiration, allParticipants);
@@ -578,6 +615,7 @@ export function ActionDock({
             use_sneak_attack: useSneakAttack && isRogue,
             use_bardic_inspiration: useBardicInspiration,
             power_attack: usePowerAttack,
+            ...strikes,
         };
         if (useInspiration) {
             setUseInspiration(false);
@@ -758,7 +796,7 @@ export function ActionDock({
                                 characterWeapons.length > 0 ? (
                                     <div className="space-y-3">
                                         {/* Attack Feature Enhancers (Divine Smite, Sneak Attack, Bardic Die) */}
-                                        {(hasDivineSmite || hasSneakAttack) && (
+                                        {(hasDivineSmite || hasSneakAttack || brutalOptions.length > 0) && (
                                             <div className="flex flex-wrap items-center gap-2 p-2 rounded-lg bg-[#0c0d14] border border-[#c5a059]/25 text-xs">
                                                 <span className="font-cinzel text-[11px] text-[#e0bc75] font-bold">Attack Options:</span>
                                                 {isPaladin && hasDivineSmite && (
@@ -804,6 +842,26 @@ export function ActionDock({
                                                             <span className="text-[10px] text-slate-500 font-lora italic">(Turn Used)</span>
                                                         )}
                                                     </div>
+                                                )}
+
+                                                {cunningOptions.length > 0 && useSneakAttack && !sneakAttackUsed && (
+                                                    <StrikeOptions
+                                                        label="Cunning Strike"
+                                                        options={cunningOptions}
+                                                        limit={currentParticipant?.cunning_strike_limit ?? 1}
+                                                        budget={sneakDiceCount}
+                                                        selected={cunningStrikes}
+                                                        onChange={setCunningStrikes}
+                                                    />
+                                                )}
+                                                {brutalOptions.length > 0 && (
+                                                    <StrikeOptions
+                                                        label="Brutal Strike"
+                                                        options={brutalOptions}
+                                                        limit={currentParticipant?.brutal_strike_limit ?? 1}
+                                                        selected={brutalStrikes}
+                                                        onChange={setBrutalStrikes}
+                                                    />
                                                 )}
 
                                                 <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-[#181a24] border border-purple-500/40">
@@ -948,8 +1006,8 @@ export function ActionDock({
                                                             const disabled = !hasAttacksLeft || currentIsIncapacitated || isAttacking || (noSlots && !spell.is_ritual);
                                                             const spellRange = spell.range || spell.spell_details?.range;
                                                             const spellDesc = spell.description || spell.spell_details?.description;
-                                                            const isAoE = isAoESpell(spell.name, spellDesc, spellRange);
-                                                            const aoeConfig = getAoESpellConfig(spell.name, spellDesc, spellRange);
+                                                            const aoeConfig = withSrdArea(getAoESpellConfig(spell.name, spellDesc, spellRange), spell.spell_details);
+                                                            const isAoE = !!aoeConfig;
 
                                                             const handleAoECastDefault = () => {
                                                                 if (isUpcastOnly && onSelectSpell) {
@@ -1294,6 +1352,20 @@ export function ActionDock({
                         <div className="space-y-4">
                             {/* Active Combat Features Row */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                                {currentParticipant && onUseFeature && classActions.map((action) => (
+                                    <ClassActionCard
+                                        key={action.name}
+                                        action={action}
+                                        actor={currentParticipant}
+                                        participants={allParticipants}
+                                        initialTargetId={targetParticipant?.id}
+                                        onUse={async (name, targetId, mode) => {
+                                            await onUseFeature(name, 0, targetId, false, mode ? { mode } : undefined);
+                                            setOpenDrawer(null);
+                                        }}
+                                    />
+                                ))}
+
                                 {/* Paladin: Lay on Hands */}
                                 {isPaladin && (
                                     <div className="p-3 rounded-lg bg-[#181a24] border border-[#c5a059]/50 shadow-[0_0_15px_rgba(197,160,89,0.15)] flex flex-col gap-2">
@@ -1307,7 +1379,7 @@ export function ActionDock({
                                             </span>
                                         </div>
                                         <p className="text-[10px] text-[#d1cdb8]/70 italic font-lora">
-                                            Action • Touch creature to restore HP or spend 5 HP to cure poison.
+                                            {currentParticipant?.uses_srd_5_2 ? "Bonus Action" : "Action"} • Touch creature to restore HP or spend 5 HP to cure poison.
                                         </p>
 
                                         {/* Target Ally Picker */}
@@ -1343,7 +1415,7 @@ export function ActionDock({
                                             />
                                             <Button
                                                 size="sm"
-                                                disabled={!hasAttacksLeft || currentIsIncapacitated || isAttacking || isOperating || lohPool <= 0}
+                                                disabled={!canLayOnHands || currentIsIncapacitated || isAttacking || isOperating || lohPool <= 0}
                                                 onClick={async () => {
                                                     if (!onUseFeature) return;
                                                     setIsOperating(true);
@@ -1361,7 +1433,7 @@ export function ActionDock({
                                             {lohPool >= 5 && (
                                                 <Button
                                                     size="sm"
-                                                    disabled={!hasAttacksLeft || currentIsIncapacitated || isAttacking || isOperating}
+                                                    disabled={!canLayOnHands || currentIsIncapacitated || isAttacking || isOperating}
                                                     onClick={async () => {
                                                         if (!onUseFeature) return;
                                                         setIsOperating(true);
@@ -1541,7 +1613,7 @@ export function ActionDock({
                                                 </span>
                                             </div>
                                             <p className="text-[10px] text-[#d1cdb8]/70 font-lora italic mt-1 leading-snug">
-                                                Bonus action: restore 1d10 + level HP.
+                                                Bonus action: restore 1d10 + level HP.{secondWindMax > 1 && ` ${secondWindRemaining}/${secondWindMax} uses left.`}
                                             </p>
                                         </div>
                                         <Button
@@ -1584,6 +1656,8 @@ export function ActionDock({
                                             <p className="text-[10px] text-[#d1cdb8]/70 font-lora italic mt-1 leading-snug">
                                                 {sacredWeaponActive
                                                     ? 'Active: Weapon emits bright holy light (+CHA mod added to attack rolls).'
+                                                    : usesSrd52
+                                                        ? 'Part of the Attack action • Channel Divinity: add Charisma modifier to weapon attack rolls for 10 minutes.'
                                                     : 'Action • Channel Divinity: add Charisma modifier to weapon attack rolls for 10 rounds.'}
                                             </p>
                                         </div>
@@ -1607,8 +1681,8 @@ export function ActionDock({
                                     </div>
                                 )}
 
-                                {/* Paladin: Turn the Unholy (Channel Divinity) */}
-                                {isPaladin && (
+                                {/* Paladin: Turn the Unholy (Channel Divinity, not in the SRD 5.2) */}
+                                {isPaladin && currentParticipant?.can_turn_the_unholy !== false && (
                                     <div className="p-3 rounded-lg bg-[#181a24] border border-amber-700/40 hover:border-amber-500/60 flex flex-col justify-between gap-2">
                                         <div>
                                             <div className="flex items-center justify-between">
@@ -1662,6 +1736,11 @@ export function ActionDock({
                                                 {destroyUndeadCr != null && (
                                                     <span className="block text-cyan-300 font-semibold mt-0.5">
                                                         💀 Destroy Undead: CR ≤ {destroyUndeadCr} destroyed instantly on fail.
+                                                    </span>
+                                                )}
+                                                {currentParticipant?.sear_undead_dice && (
+                                                    <span className="block text-cyan-300 font-semibold mt-0.5">
+                                                        ☀️ Sear Undead: {currentParticipant.sear_undead_dice} radiant damage on a failed save.
                                                     </span>
                                                 )}
                                             </p>
@@ -1764,7 +1843,7 @@ export function ActionDock({
                                                     <span className="font-cinzel text-xs font-bold text-orange-200">Martial Arts Strike</span>
                                                 </div>
                                                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-orange-950 text-orange-300 font-fira-sans font-bold border border-orange-800/60">
-                                                    Free (0 Ki)
+                                                    Free (0 {kiName})
                                                 </span>
                                             </div>
                                             <p className="text-[10px] text-[#d1cdb8]/70 font-lora italic mt-1 leading-snug">
@@ -1801,11 +1880,11 @@ export function ActionDock({
                                                     <span className="font-cinzel text-xs font-bold text-amber-200">Flurry of Blows</span>
                                                 </div>
                                                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 font-fira-sans font-bold border border-amber-800/60">
-                                                    {kiRemaining}/{kiMax} Ki
+                                                    {kiRemaining}/{kiMax} {kiName}
                                                 </span>
                                             </div>
                                             <p className="text-[10px] text-[#d1cdb8]/70 font-lora italic mt-1 leading-snug">
-                                                Bonus Action • Spend 1 Ki immediately after attacking to make 2 bonus unarmed strikes.
+                                                Bonus Action • Spend 1 {kiName} to make {usesSrd52 && monkLevel >= 10 ? 3 : 2} bonus unarmed strikes.
                                             </p>
                                         </div>
                                         <Button
@@ -1823,7 +1902,7 @@ export function ActionDock({
                                             }}
                                             className="h-7 bg-amber-600 hover:bg-amber-500 text-stone-950 font-cinzel font-bold text-xs cursor-pointer shadow-sm"
                                         >
-                                            Flurry of Blows (1 Ki)
+                                            Flurry of Blows (1 {kiName})
                                         </Button>
                                     </div>
                                 )}
@@ -1838,21 +1917,34 @@ export function ActionDock({
                                                     <span className="font-cinzel text-xs font-bold text-cyan-200">Patient Defense</span>
                                                 </div>
                                                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 font-fira-sans font-bold border border-cyan-800/60">
-                                                    {kiRemaining}/{kiMax} Ki
+                                                    {kiRemaining}/{kiMax} {kiName}
                                                 </span>
                                             </div>
                                             <p className="text-[10px] text-[#d1cdb8]/70 font-lora italic mt-1 leading-snug">
-                                                Bonus Action • Spend 1 Ki to take the Dodge action (incoming attacks suffer Disadvantage).
+                                                {usesSrd52
+                                                    ? 'Bonus Action • Disengage for free, or spend 1 Focus to Disengage and Dodge (incoming attacks suffer Disadvantage).'
+                                                    : 'Bonus Action • Spend 1 Ki to take the Dodge action (incoming attacks suffer Disadvantage).'}
                                             </p>
+                                            {usesSrd52 && (
+                                                <label className="flex items-center gap-1.5 mt-1.5 text-[10px] text-[#d1cdb8] font-fira-sans cursor-pointer">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={spendsFocus}
+                                                        disabled={kiRemaining <= 0}
+                                                        onChange={(e) => setSpendFocus(e.target.checked)}
+                                                    />
+                                                    Spend 1 Focus Point
+                                                </label>
+                                            )}
                                         </div>
                                         <Button
                                             size="sm"
-                                            disabled={kiRemaining <= 0 || currentParticipant?.bonus_action_used || currentIsIncapacitated || isOperating}
+                                            disabled={(!usesSrd52 && kiRemaining <= 0) || currentParticipant?.bonus_action_used || currentIsIncapacitated || isOperating}
                                             onClick={async () => {
                                                 if (!onUseFeature) return;
                                                 setIsOperating(true);
                                                 try {
-                                                    await onUseFeature('Patient Defense', 0, currentParticipant?.id);
+                                                    await onUseFeature('Patient Defense', 0, currentParticipant?.id, false, { use_focus: spendsFocus });
                                                     setOpenDrawer(null);
                                                 } finally {
                                                     setIsOperating(false);
@@ -1860,7 +1952,7 @@ export function ActionDock({
                                             }}
                                             className="h-7 bg-cyan-700 hover:bg-cyan-600 text-white font-cinzel font-bold text-xs cursor-pointer shadow-sm"
                                         >
-                                            Patient Defense (1 Ki)
+                                            Patient Defense ({spendsFocus ? `1 ${kiName}` : 'Free'})
                                         </Button>
                                     </div>
                                 )}
@@ -1875,21 +1967,34 @@ export function ActionDock({
                                                     <span className="font-cinzel text-xs font-bold text-teal-200">Step of the Wind</span>
                                                 </div>
                                                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-950 text-teal-300 font-fira-sans font-bold border border-teal-800/60">
-                                                    {kiRemaining}/{kiMax} Ki
+                                                    {kiRemaining}/{kiMax} {kiName}
                                                 </span>
                                             </div>
                                             <p className="text-[10px] text-[#d1cdb8]/70 font-lora italic mt-1 leading-snug">
-                                                Bonus Action • Spend 1 Ki to Disengage or Dash, doubling jump distance for the turn.
+                                                {usesSrd52
+                                                    ? 'Bonus Action • Dash for free, or spend 1 Focus to Disengage and Dash with double jump distance.'
+                                                    : 'Bonus Action • Spend 1 Ki to Disengage or Dash, doubling jump distance for the turn.'}
                                             </p>
+                                            {usesSrd52 && (
+                                                <label className="flex items-center gap-1.5 mt-1.5 text-[10px] text-[#d1cdb8] font-fira-sans cursor-pointer">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={spendsFocus}
+                                                        disabled={kiRemaining <= 0}
+                                                        onChange={(e) => setSpendFocus(e.target.checked)}
+                                                    />
+                                                    Spend 1 Focus Point
+                                                </label>
+                                            )}
                                         </div>
                                         <Button
                                             size="sm"
-                                            disabled={kiRemaining <= 0 || currentParticipant?.bonus_action_used || currentIsIncapacitated || isOperating}
+                                            disabled={(!usesSrd52 && kiRemaining <= 0) || currentParticipant?.bonus_action_used || currentIsIncapacitated || isOperating}
                                             onClick={async () => {
                                                 if (!onUseFeature) return;
                                                 setIsOperating(true);
                                                 try {
-                                                    await onUseFeature('Step of the Wind', 0, currentParticipant?.id);
+                                                    await onUseFeature('Step of the Wind', 0, currentParticipant?.id, false, { use_focus: spendsFocus });
                                                     setOpenDrawer(null);
                                                 } finally {
                                                     setIsOperating(false);
@@ -1897,7 +2002,7 @@ export function ActionDock({
                                             }}
                                             className="h-7 bg-teal-600 hover:bg-teal-500 text-stone-950 font-cinzel font-bold text-xs cursor-pointer shadow-sm"
                                         >
-                                            Step of the Wind (1 Ki)
+                                            Step of the Wind ({spendsFocus ? `1 ${kiName}` : 'Free'})
                                         </Button>
                                     </div>
                                 )}
@@ -1912,11 +2017,11 @@ export function ActionDock({
                                                     <span className="font-cinzel text-xs font-bold text-violet-200">Stunning Strike</span>
                                                 </div>
                                                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-violet-950 text-violet-300 font-fira-sans font-bold border border-violet-800/60">
-                                                    {kiRemaining}/{kiMax} Ki
+                                                    {kiRemaining}/{kiMax} {kiName}
                                                 </span>
                                             </div>
                                             <p className="text-[10px] text-[#d1cdb8]/70 font-lora italic mt-1 leading-snug">
-                                                On Melee Hit • Spend 1 Ki: Target makes CON save vs Ki DC or gains Stunned condition.
+                                                On Melee Hit • Spend 1 {kiName}: Target makes a CON save or is Stunned until your next turn.
                                             </p>
                                         </div>
                                         <Button
@@ -1960,8 +2065,12 @@ export function ActionDock({
                                             </div>
                                             <p className="text-[10px] text-[#d1cdb8]/70 font-lora italic mt-1 leading-snug">
                                                 {isWildShaped
-                                                    ? 'Transformed into beast form! Taking damage to 0 HP reverts to original humanoid form.'
-                                                    : 'Action • Transform into a beast form. Assume beast HP and Armor Class.'}
+                                                    ? usesSrd52
+                                                        ? 'Transformed into beast form! You keep your own Hit Points. Reverting takes a bonus action.'
+                                                        : 'Transformed into beast form! Taking damage to 0 HP reverts to original humanoid form.'
+                                                    : usesSrd52
+                                                        ? 'Bonus Action • Transform into a beast. Keep your Hit Points, gain temporary ones equal to your level, and use its Armor Class.'
+                                                        : 'Action • Transform into a beast form. Assume beast HP and Armor Class.'}
                                             </p>
                                         </div>
 
@@ -1990,14 +2099,19 @@ export function ActionDock({
                                                     onChange={(e) => setSelectedBeast(e.target.value)}
                                                     className="bg-[#0c0d12] text-emerald-300 font-fira-sans text-xs px-2 py-1 rounded border border-emerald-600/50 outline-none flex-1"
                                                 >
-                                                    <option value="Wolf">Wolf (11 HP, AC 13)</option>
-                                                    <option value="Brown Bear">Brown Bear (34 HP, AC 11)</option>
-                                                    <option value="Dire Wolf">Dire Wolf (37 HP, AC 14)</option>
-                                                    <option value="Panther">Panther (13 HP, AC 12)</option>
+                                                    <option value="Wolf">Wolf ({usesSrd52 ? "" : "11 HP, "}AC 13)</option>
+                                                    <option value="Panther">Panther ({usesSrd52 ? "" : "13 HP, "}AC 12)</option>
+                                                    {/* SRD 5.2: a Challenge Rating of 1 takes Druid level 8 */}
+                                                    {(!usesSrd52 || (charData?.level || 1) >= 8) && (
+                                                        <>
+                                                            <option value="Brown Bear">Brown Bear ({usesSrd52 ? "" : "34 HP, "}AC 11)</option>
+                                                            <option value="Dire Wolf">Dire Wolf ({usesSrd52 ? "" : "37 HP, "}AC 14)</option>
+                                                        </>
+                                                    )}
                                                 </select>
                                                 <Button
                                                     size="sm"
-                                                    disabled={wsRemaining <= 0 || !hasAttacksLeft || currentIsIncapacitated || isOperating}
+                                                    disabled={wsRemaining <= 0 || (usesSrd52 ? !!currentParticipant?.bonus_action_used : !hasAttacksLeft) || currentIsIncapacitated || isOperating}
                                                     onClick={async () => {
                                                         if (!onUseFeature) return;
                                                         setIsOperating(true);

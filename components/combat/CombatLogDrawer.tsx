@@ -263,7 +263,7 @@ export function CombatLogDrawer({
             return `${act.actor_name} ${hit ? "hit" : "missed"} ${act.target_name || "target"}${advTag}${crit}${dmg}`;
         }
         if (act.action_type === "spell") {
-            return `${act.actor_name} cast ${act.attack_name || "a spell"} on ${act.target_name || "target"}`;
+            return `${act.actor_name} cast ${act.attack_name || "a spell"} on ${act.target_name || "target"}${act.hit === false ? " and missed" : ""}`;
         }
         if (act.action_type === "damage") {
             return `${act.actor_name || "Combat"} dealt ${act.damage_amount ?? ""} dmg to ${act.target_name || "target"}`;

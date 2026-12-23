@@ -537,6 +537,8 @@ export default function CombatPage() {
             use_bardic_inspiration?: boolean;
             cleave_target_id?: number;
             power_attack?: boolean;
+            cunning_strike?: string[];
+            brutal_strike?: string[];
         }
     ) => {
         setAoeTargeting(null);
@@ -576,6 +578,8 @@ export default function CombatPage() {
                 use_bardic_inspiration: options?.use_bardic_inspiration,
                 cleave_target_id: options?.cleave_target_id,
                 power_attack: options?.power_attack,
+                cunning_strike: options?.cunning_strike,
+                brutal_strike: options?.brutal_strike,
             });
             if (res.data) {
                 const dmgAmount = res.data.damage_amount || res.data.damage || 0;
@@ -671,6 +675,8 @@ export default function CombatPage() {
         metamagic?: string;
         twinnedTargetId?: number;
         carefulTargetIds?: number[];
+        chosenDamageType?: string;
+        overchannel?: boolean;
     }) => {
         const current = getCurrentParticipant();
         if (!current) return;
@@ -710,6 +716,8 @@ export default function CombatPage() {
                 metamagic: data.metamagic,
                 twinned_target_id: data.twinnedTargetId,
                 careful_target_ids: data.carefulTargetIds,
+                damage_type_name: data.chosenDamageType,
+                overchannel: data.overchannel,
             });
 
             if (res.data) {
@@ -720,11 +728,13 @@ export default function CombatPage() {
                 if (resolvedTargetId) {
                     setLastAttackFeedback({
                         targetId: resolvedTargetId,
-                        hit: res.data.is_healing ? true : (res.data.save_success === false || !res.data.save_type),
+                        hit: res.data.hit ?? (res.data.is_healing ? true : (res.data.save_success === false || !res.data.save_type)),
+                        critical: !!res.data.critical,
                         damage: res.data.damage || 0,
                         timestamp: Date.now(),
                         spellName: res.data.spell_name,
-                        isSpell: true,
+                        // A spell attack that misses is shown like any other miss
+                        isSpell: res.data.hit !== false || !!res.data.save_type,
                         isHealing: !!res.data.is_healing,
                         healingAmount: res.data.healing_amount || 0,
                         saveSuccess: res.data.save_success,
@@ -1365,6 +1375,8 @@ export default function CombatPage() {
             isBonusAction: config.isBonusAction,
             castingTime: config.castingTime,
             halfOnSave: config.halfOnSave ?? true,
+            chosenDamageType: config.chosenDamageType,
+            overchannel: config.overchannel,
         });
     };
 

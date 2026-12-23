@@ -62,6 +62,8 @@ export const combatApi = {
         use_bardic_inspiration?: boolean;
         cleave_target_id?: number;
         power_attack?: boolean;
+        cunning_strike?: string[];
+        brutal_strike?: string[];
     }) =>
         apiClient.post<any>(`/combat/sessions/${sessionId}/attack/`, data),
 
@@ -76,6 +78,7 @@ export const combatApi = {
         save_dc?: number;
         damage_string?: string;
         damage_type?: number;
+        damage_type_name?: string;
         is_healing?: boolean;
         is_ritual?: boolean;
         requires_concentration?: boolean;
@@ -85,6 +88,7 @@ export const combatApi = {
         metamagic?: string;
         twinned_target_id?: number;
         careful_target_ids?: number[];
+        overchannel?: boolean;
     }) =>
         apiClient.post<{
             message: string;
@@ -112,6 +116,8 @@ export const combatApi = {
             save_roll?: number;
             save_total?: number;
             save_success?: boolean;
+            hit?: boolean | null; // null for spells without an attack roll
+            critical?: boolean;
             damage?: number;
             condition_applied?: string | null;
             concentration_started?: boolean;

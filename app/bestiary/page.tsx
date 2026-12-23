@@ -192,7 +192,7 @@ export default function BestiaryPage() {
         <div className="text-center mb-8">
           <FancyHeaderLogo
             title="THE BESTIARY COMPENDIUM"
-            subtitle="2,321 SRD MONSTERS, FIENDS & ADVERSARIES"
+            subtitle="SRD 5.2 MONSTERS, FIENDS & ADVERSARIES"
             className="mb-4"
           />
           <p className="text-xs sm:text-sm text-[#d1cdb8]/80 font-lora max-w-2xl mx-auto leading-relaxed">

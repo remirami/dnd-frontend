@@ -113,6 +113,35 @@ export interface CharacterItem {
     item_details: CharacterItemDetails | null;
 }
 
+type SaveAbility = "DEX" | "CON" | "WIS" | "STR" | "INT" | "CHA";
+
+/** What an SRD 5.2 spell does in combat. The backend uses the same data. */
+export interface SpellMechanics {
+    damage?: string;
+    damage_type?: string;
+    damage_types?: string[]; // the caster chooses, unless random_damage_type
+    random_damage_type?: boolean;
+    damage2?: string;
+    damage2_type?: string;
+    upcast_dice?: number;
+    upcast_dice2?: number;
+    save_type?: SaveAbility;
+    half_on_save?: boolean;
+    attack?: "ranged" | "melee";
+    condition?: string;
+    healing?: string;
+    healing_adds_modifier?: boolean;
+    upcast_healing?: number;
+    upcast_healing_dice?: number;
+    area?: { shape: "sphere" | "cone" | "line" | "cube" | "cylinder" | "emanation"; size: number };
+    burst?: string;
+    burst_type?: string;
+    burst_save?: SaveAbility;
+    burst_upcast_dice?: number;
+    after_hit?: "melee" | "weapon";
+    target_range?: string;
+}
+
 export interface CharacterSpellDetails {
     id: number;
     name: string;
@@ -128,6 +157,7 @@ export interface CharacterSpellDetails {
     description?: string;
     higher_level?: string;
     duration?: string;
+    mechanics?: SpellMechanics | null;
     damage_progression?: Array<{
         spell_slot_level: number;
         damage_dice: string;
@@ -254,7 +284,17 @@ export interface CombatParticipant {
     has_reckless_attack?: boolean;
     is_fighter?: boolean;
     has_action_surge?: boolean;
+    uses_srd_5_2?: boolean;
+    class_actions?: ClassAction[];
+    cunning_strikes?: Array<{ name: string; cost: number }>;
+    cunning_strike_limit?: number;
+    brutal_strikes?: Array<{ name: string }>;
+    brutal_strike_limit?: number;
+    can_overchannel?: boolean;
+    overchannel_used?: number;
     second_wind_used?: boolean;
+    second_wind_remaining?: number;
+    second_wind_max?: number;
     action_surge_used?: boolean;
     action_surge_available?: boolean;
     character_level?: number;
@@ -271,6 +311,10 @@ export interface CombatParticipant {
     is_cleric?: boolean;
     can_turn_undead?: boolean;
     destroy_undead_cr?: number | null;
+    sear_undead_dice?: string | null;
+    can_turn_the_unholy?: boolean;
+    known_metamagic?: string[] | null;
+    twinned_spells?: string[] | null;
     is_monk?: boolean;
     ki_pool_remaining?: number;
     ki_pool_max?: number;
@@ -530,6 +574,19 @@ export interface AutoEnemyTurnsResponse {
     session: CombatSession;
 }
 
+/** A class feature that takes an action, as the backend offers it. */
+export interface ClassAction {
+    name: string;
+    cost: "action" | "bonus action" | "no action";
+    description: string;
+    target: "self" | "any";
+    modes: string[];
+    /** null for features without a limited number of uses */
+    uses: number | null;
+    max_uses: number | null;
+    available: boolean;
+}
+
 export interface AoETargetingConfig {
     spell?: CharacterSpell | null;
     spellLevel?: number;
@@ -545,6 +602,8 @@ export interface AoETargetingConfig {
     saveDc?: number;
     damageFormula?: string;
     damageType?: string;
+    chosenDamageType?: string;
+    overchannel?: boolean;
     isHealing?: boolean;
     halfOnSave?: boolean;
     requiresConcentration?: boolean;

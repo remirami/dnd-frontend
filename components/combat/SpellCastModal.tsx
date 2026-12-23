@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CombatantPortrait } from "@/components/combat/CombatantPortrait";
 import type { CombatParticipant, CharacterSpell, AoETargetingConfig } from "@/lib/types/combat";
 import { isAoESpell, getAoESpellConfig } from "@/lib/data/spellAoE";
+import { srdSpellFormula, srdSpellMechanics, withSrdArea } from "@/lib/data/srdSpells";
 import { get3DBoundingBoxDist } from "@/components/combat/BattleGrid";
 
 interface SpellMechanic {
@@ -25,7 +26,7 @@ interface SpellMechanic {
     isBonusAction?: boolean;
 }
 
-// Authoritative 5e SRD spell mechanics
+// Spells that the backend has no SRD 5.2 mechanics for. For the others, those are used instead
 const SPELL_MECHANICS: Record<string, SpellMechanic> = {
     // Cantrips (At-Will)
     "fire bolt": { isAttackRoll: true, damageDice: "1d10", damageType: "fire", range: "120 ft", castingTime: "1 action" },
@@ -111,7 +112,6 @@ const SPELL_MECHANICS: Record<string, SpellMechanic> = {
     "bestow curse": { saveType: "WIS", range: "Touch", castingTime: "1 action", requiresConcentration: true },
     "dominate monster": { saveType: "WIS", range: "60 ft", castingTime: "1 action", requiresConcentration: true },
     "eyebite": { saveType: "WIS", range: "Self", castingTime: "1 action", requiresConcentration: true },
-    "feeblemind": { saveType: "INT", damageDice: "4d6", damageType: "psychic", range: "150 ft", castingTime: "1 action" },
     "flesh to stone": { saveType: "CON", range: "60 ft", castingTime: "1 action", requiresConcentration: true },
     "power word kill": { range: "60 ft", castingTime: "1 action" },
     "power word stun": { range: "60 ft", castingTime: "1 action" },
@@ -212,6 +212,8 @@ export interface SpellCastModalProps {
         metamagic?: string;
         twinnedTargetId?: number;
         carefulTargetIds?: number[];
+        chosenDamageType?: string;
+        overchannel?: boolean;
     }) => Promise<void>;
     onStartAoETargeting?: (config: AoETargetingConfig) => void;
 }
@@ -243,7 +245,13 @@ function SpellCastModalContent({
 }) {
     const baseLevel = spell.level;
     const spellNameLower = spell.name.toLowerCase().trim();
-    const mechanics = SPELL_MECHANICS[spellNameLower] || {};
+    const srd = spell.spell_details?.mechanics;
+    const mechanics: SpellMechanic = useMemo(
+        () => srdSpellMechanics(spell.spell_details) ?? SPELL_MECHANICS[spellNameLower] ?? {},
+        [spell.spell_details, spellNameLower]
+    );
+    const damageTypeChoices = srd?.random_damage_type ? undefined : srd?.damage_types;
+    const [chosenDamageType, setChosenDamageType] = useState<string | undefined>(damageTypeChoices?.[0]);
 
     // Determine spellcasting ability modifier
     const spellcastingMod = useMemo(() => {
@@ -307,20 +315,27 @@ function SpellCastModalContent({
         0;
     const hasMetamagic =
         isSorcerer &&
-        ((caster.level || caster.character?.level || 1) >= 3 || !!caster.has_metamagic);
+        ((caster.level || caster.character?.level || 1) >= (caster.uses_srd_5_2 ? 2 : 3) || !!caster.has_metamagic);
 
     const [selectedMetamagic, setSelectedMetamagic] = useState<string | null>(null);
     const [twinnedTargetId, setTwinnedTargetId] = useState<number | null>(null);
     const [carefulTargetIds, setCarefulTargetIds] = useState<number[]>([]);
-    const twinnedCost = Math.max(1, isRitual ? 0 : selectedLevel);
+    // Evoker: the highest damage from a level 1-5 slot
+    const [wantsOverchannel, setWantsOverchannel] = useState(false);
+    const twinnedCost = caster.uses_srd_5_2 ? 1 : Math.max(1, isRitual ? 0 : selectedLevel);
+    // SRD 5.2: only spells that a higher slot gives more targets
+    const canTwin = !caster.twinned_spells || caster.twinned_spells.includes(spellNameLower);
 
     // Target selection state
     const spellDescription = spell.description || spell.spell_details?.description;
     const aoeDef = useMemo(() => {
-        return getAoESpellConfig(spell.name, spellDescription, mechanics.range);
-    }, [spell.name, spellDescription, mechanics.range]);
+        return withSrdArea(getAoESpellConfig(spell.name, spellDescription, mechanics.range), spell.spell_details);
+    }, [spell.name, spell.spell_details, spellDescription, mechanics.range]);
     const isHealingSpell = !!mechanics.isHealing || !!aoeDef?.isHealing;
-    const isAoE = (!!mechanics.isAoE || isAoESpell(spell.name, spellDescription, mechanics.range)) && (!!aoeDef || !!mechanics.isAoE);
+    const canOverchannel =
+        !!caster.can_overchannel && !isHealingSpell && !isRitual && selectedLevel >= 1 && selectedLevel <= 5;
+    const overchannels = canOverchannel && wantsOverchannel;
+    const isAoE = srd ? !!aoeDef : (!!mechanics.isAoE || isAoESpell(spell.name, spellDescription, mechanics.range)) && (!!aoeDef || !!mechanics.isAoE);
     const isBonusAction = !!mechanics.isBonusAction || !!aoeDef?.isBonusAction || (mechanics.castingTime?.toLowerCase().includes("bonus") ?? false);
     const isMultiMissile = spellNameLower === "magic missile";
     const totalDarts = 3 + Math.max(0, selectedLevel - 1);
@@ -349,21 +364,30 @@ function SpellCastModalContent({
         return buffList.includes(clean);
     }, [spellNameLower]);
 
+    // Hex and Hunter's Mark help the caster, but they are cast on an enemy
+    const helpsItsTarget = isBuffSpell && !["hex", "hunter's mark"].includes(spellNameLower);
+
     const isSelfSpell = useMemo(() => {
         const clean = spellNameLower.trim();
         const selfList = ["shield", "blur", "mirror image", "false life", "expeditious retreat", "fire shield", "armor of agathys", "blink"];
         return selfList.includes(clean) || (mechanics.range?.toLowerCase().startsWith("self") && !mechanics.range?.toLowerCase().includes("("));
     }, [spellNameLower, mechanics.range]);
 
+    const casterLevel = caster.character?.level ?? caster.character_level ?? caster.level ?? 1;
+    const cantripMultiplier = casterLevel >= 17 ? 4 : casterLevel >= 11 ? 3 : casterLevel >= 5 ? 2 : 1;
+
     // Authoritative range calculation & distance checking
-    const effectiveSpellRange = spell.spell_details?.range || mechanics.range || "60 ft";
+    const effectiveSpellRange = (srd && mechanics.range) || spell.spell_details?.range || mechanics.range || "60 ft";
     const isTouchSpell = useMemo(() => effectiveSpellRange.toLowerCase().includes("touch"), [effectiveSpellRange]);
     const maxRangeFeet = useMemo(() => {
         if (isTouchSpell) return 5;
         if (isSelfSpell) return 0;
         const match = effectiveSpellRange.match(/(\d+)/);
-        return match ? parseInt(match[1]) : 60;
-    }, [isTouchSpell, isSelfSpell, effectiveSpellRange]);
+        if (!match) return 60;
+        const feet = parseInt(match[1]) * (effectiveSpellRange.includes("mile") ? 5280 : 1);
+        // Spare the Dying reaches twice as far with each cantrip upgrade
+        return spellNameLower === "spare the dying" ? feet * 2 ** (cantripMultiplier - 1) : feet;
+    }, [isTouchSpell, isSelfSpell, effectiveSpellRange, spellNameLower, cantripMultiplier]);
 
     const getTargetDistance = (target: CombatParticipant): number => {
         if (target.id === caster.id) return 0;
@@ -397,7 +421,7 @@ function SpellCastModalContent({
     };
 
     const [targetType, setTargetType] = useState<"enemies" | "allies">(
-        (isHealingSpell || isBuffSpell || isSelfSpell) ? "allies" : "enemies"
+        (isHealingSpell || helpsItsTarget || isSelfSpell) ? "allies" : "enemies"
     );
 
     // Target arrays
@@ -406,7 +430,7 @@ function SpellCastModalContent({
     const displayedParticipants = targetType === "enemies" ? enemyParticipants : allyParticipants;
 
     const [selectedTargetId, setSelectedTargetId] = useState<number | null>(() => {
-        if (isHealingSpell || isSelfSpell || (isBuffSpell && !initialTargetId)) {
+        if (isHealingSpell || isSelfSpell || (helpsItsTarget && !initialTargetId)) {
             return caster.id; // healing / self / buff defaults to caster self
         }
         if (initialTargetId) {
@@ -439,7 +463,7 @@ function SpellCastModalContent({
             if (initialTargetId) {
                 return [parseInt(initialTargetId)];
             }
-            const firstTarget = (isHealingSpell || isBuffSpell) ? allyParticipants[0] : enemyParticipants[0];
+            const firstTarget = (isHealingSpell || helpsItsTarget) ? allyParticipants[0] : enemyParticipants[0];
             return firstTarget ? [firstTarget.id] : [];
         }
         return [];
@@ -548,8 +572,6 @@ function SpellCastModalContent({
     }, [baseLevel, caster.character?.stats?.spell_slots]);
 
     // Determine caster level for cantrip scaling (5e rules: scales at lvl 5, 11, 17)
-    const casterLevel = caster.character?.level ?? caster.character_level ?? caster.level ?? 1;
-    const cantripMultiplier = casterLevel >= 17 ? 4 : casterLevel >= 11 ? 3 : casterLevel >= 5 ? 2 : 1;
 
     // Compute effective damage or healing dice based on slot level and cantrip scaling
     const computedFormula = useMemo(() => {
@@ -561,16 +583,6 @@ function SpellCastModalContent({
             const extraRays = Math.max(0, selectedLevel - baseLevel);
             const totalRays = 3 + extraRays;
             return `${totalRays}x Rays (2d6 Fire each — ${totalRays * 2}d6 total)`;
-        }
-
-        if (spellNameLower === "sleep") {
-            const extraDice = Math.max(0, selectedLevel - baseLevel) * 2;
-            return `${5 + extraDice}d8 HP pool`;
-        }
-
-        if (spellNameLower === "color spray") {
-            const extraDice = Math.max(0, selectedLevel - baseLevel) * 2;
-            return `${6 + extraDice}d10 HP pool`;
         }
 
         if (spellNameLower === "spiritual weapon") {
@@ -646,6 +658,10 @@ function SpellCastModalContent({
             return "Advantage on WIS/Death saves & Maximize all healing";
         }
 
+        if (srd) {
+            return srdSpellFormula(srd, baseLevel, selectedLevel, cantripMultiplier, spellcastingMod);
+        }
+
         if (mechanics.isHealing && mechanics.healingBaseDice) {
             const extra = selectedLevel > baseLevel ? (selectedLevel - baseLevel) * (mechanics.upcastDiceCount || 1) : 0;
             const match = mechanics.healingBaseDice.match(/^(\d+)d(\d+)$/);
@@ -714,7 +730,7 @@ function SpellCastModalContent({
         }
 
         return "";
-    }, [isMultiMissile, totalDarts, mechanics, selectedLevel, baseLevel, spellcastingMod, spell.spell_details?.damage_progression, cantripMultiplier, spellNameLower, selectedTarget, spellDescription]);
+    }, [isMultiMissile, totalDarts, srd, mechanics, selectedLevel, baseLevel, spellcastingMod, spell.spell_details?.damage_progression, cantripMultiplier, spellNameLower, selectedTarget, spellDescription]);
 
     // Dynamic tactical description for buffs factoring upcasting
     const dynamicBuffEffect = useMemo(() => {
@@ -724,7 +740,7 @@ function SpellCastModalContent({
         }
         if (spellNameLower === "false life") {
             const bonus = 5 * Math.max(0, selectedLevel - 1);
-            return `❤️ Bolstered: Grants 1d4 + ${4 + bonus} temporary hit points.`;
+            return `❤️ Bolstered: Grants 2d4 + ${4 + bonus} temporary hit points.`;
         }
         if (spellNameLower === "aid") {
             const boost = 5 + 5 * Math.max(0, selectedLevel - 2);
@@ -814,6 +830,8 @@ function SpellCastModalContent({
                 selectedMetamagic === "careful" && carefulTargetIds.length > 0
                     ? carefulTargetIds
                     : undefined,
+            chosenDamageType,
+            overchannel: overchannels || undefined,
         });
         onClose();
     };
@@ -935,6 +953,26 @@ function SpellCastModalContent({
                         </div>
                     )}
 
+                    {canOverchannel && (
+                        <label className="flex items-start gap-2 p-3 rounded-lg border border-red-500/40 bg-red-950/20 text-xs cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={wantsOverchannel}
+                                onChange={(e) => setWantsOverchannel(e.target.checked)}
+                                className="mt-0.5 cursor-pointer accent-red-500"
+                            />
+                            <span>
+                                <span className="font-cinzel font-bold text-red-200">Overchannel</span>
+                                <span className="block text-[11px] text-[#d1cdb8]/80 font-lora">
+                                    If this spell deals damage, it deals the most it can.{" "}
+                                    {caster.overchannel_used
+                                        ? `You take ${(caster.overchannel_used + 1) * selectedLevel}d12 necrotic damage.`
+                                        : "The first use after a long rest doesn't hurt you."}
+                                </span>
+                            </span>
+                        </label>
+                    )}
+
                     {/* Metamagic Selection (Sorcerer Feature) */}
                     {hasMetamagic && (
                         <div className="space-y-2 bg-gradient-to-r from-purple-950/40 via-[#151624] to-[#141520] p-3 rounded-lg border border-purple-500/40 shadow-[0_0_15px_rgba(168,85,247,0.15)]">
@@ -979,7 +1017,7 @@ function SpellCastModalContent({
                                         cost: twinnedCost,
                                         tagline: "2nd Target",
                                         desc: "Target a second creature in range.",
-                                        available: !isAoE && !isSelfSpell && sorceryPointsCurrent >= twinnedCost,
+                                        available: canTwin && !isAoE && !isSelfSpell && sorceryPointsCurrent >= twinnedCost,
                                     },
                                     {
                                         id: "subtle",
@@ -1019,7 +1057,12 @@ function SpellCastModalContent({
                                     },
                                 ].map((meta) => {
                                     const isSelected = selectedMetamagic === meta.id;
-                                    const isDisabled = !meta.available;
+                                    // Someone who hasn't picked their Metamagic yet can use any of it
+                                    const isKnown =
+                                        !meta.id ||
+                                        !caster.known_metamagic ||
+                                        caster.known_metamagic.includes(`${meta.name} Spell`);
+                                    const isDisabled = !meta.available || !isKnown;
 
                                     return (
                                         <button
@@ -1435,6 +1478,18 @@ function SpellCastModalContent({
                                                 {mechanics.damageType}
                                             </Badge>
                                         )}
+                                        {damageTypeChoices && (
+                                            <select
+                                                aria-label="Damage type"
+                                                value={chosenDamageType}
+                                                onChange={(e) => setChosenDamageType(e.target.value)}
+                                                className="bg-[#10121a] border border-purple-800 rounded text-purple-200 text-xs px-1.5 py-0.5 capitalize"
+                                            >
+                                                {damageTypeChoices.map((type) => (
+                                                    <option key={type} value={type}>{type}</option>
+                                                ))}
+                                            </select>
+                                        )}
                                         {baseLevel === 0 && spellNameLower === "eldritch blast" && cantripMultiplier > 1 && (
                                             <span className="text-[10px] text-purple-300/80 font-mono">
                                                 ({cantripMultiplier} beams)
@@ -1515,6 +1570,8 @@ function SpellCastModalContent({
                                         saveDc: spellSaveDc,
                                         damageFormula: computedFormula || aoeDef?.damageFormula || "",
                                         damageType: mechanics.damageType || aoeDef?.damageType,
+                                        chosenDamageType,
+                                        overchannel: overchannels || undefined,
                                         isHealing: isHealingSpell,
                                         halfOnSave: mechanics.halfOnSave ?? aoeDef?.halfOnSave ?? true,
                                         requiresConcentration: mechanics.requiresConcentration || aoeDef?.requiresConcentration,

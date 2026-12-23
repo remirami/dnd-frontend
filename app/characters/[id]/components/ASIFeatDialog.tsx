@@ -49,10 +49,12 @@ export function ASIFeatDialog({ character, onUpdate }: ASIFeatDialogProps) {
     const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
     const pendingLevel = character.pending_asi_levels?.[0];
+    // An Epic Boon comes at level 19 in the SRD 5.2, and at level 20 in the 2014 rules
+    const isBoonLevel = pendingLevel === 20 || (pendingLevel === 19 && character.ruleset_version === "2024");
 
     useEffect(() => {
         if (open) {
-            if (pendingLevel === 20) {
+            if (isBoonLevel) {
                 setActiveTab("feat");
                 setCategoryFilter("epic_boon");
             } else {
@@ -60,7 +62,7 @@ export function ASIFeatDialog({ character, onUpdate }: ASIFeatDialogProps) {
                 setCategoryFilter("all");
             }
         }
-    }, [open, pendingLevel]);
+    }, [open, pendingLevel, isBoonLevel]);
 
     const loadFeats = useCallback(async () => {
         try {
@@ -194,28 +196,28 @@ export function ASIFeatDialog({ character, onUpdate }: ASIFeatDialogProps) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className={pendingLevel === 20
+                <Button className={isBoonLevel
                     ? "bg-gradient-to-r from-[#d4af37] via-[#f3e5ab] to-[#aa771c] hover:brightness-110 text-[#0c0d12] font-cinzel font-bold uppercase tracking-wider shadow-[0_0_20px_rgba(212,175,55,0.6)] border border-[#ffd700]"
                     : "bg-[#c5a059] hover:bg-[#d6b16a] text-[#0c0d12] font-cinzel font-bold uppercase tracking-wider shadow-[0_0_14px_rgba(197,160,89,0.35)]"
                 }>
-                    {pendingLevel === 20 ? "🌟 Choose Epic Boon (Level 20)" : `⚡ Choose ASI/Feat (Level ${pendingLevel})`}
+                    {isBoonLevel ? `🌟 Choose Epic Boon (Level ${pendingLevel})` : `⚡ Choose ASI/Feat (Level ${pendingLevel})`}
                 </Button>
             </DialogTrigger>
             <DialogContent className="bg-[#10121a]/98 text-slate-100 border border-[#c5a059]/60 shadow-[0_8px_36px_rgba(0,0,0,0.85)] backdrop-blur-xl font-lora max-w-3xl max-h-[85vh] overflow-y-auto">
                 <DialogHeader className="border-b border-[#c5a059]/20 pb-3">
                     <DialogTitle className="font-cinzel text-lg font-bold text-[#c5a059] tracking-wide flex items-center gap-2">
-                        {pendingLevel === 20 ? (
+                        {isBoonLevel ? (
                             <>
                                 <span className="text-amber-400">🌟</span>
-                                <span>Epic Boon Selection (Level 20)</span>
+                                <span>Epic Boon Selection (Level {pendingLevel})</span>
                             </>
                         ) : (
                             <span>Ability Score Improvement / Feat Selection</span>
                         )}
                     </DialogTitle>
                     <DialogDescription className="font-lora text-xs text-[#d1cdb8]/70 mt-1">
-                        {pendingLevel === 20
-                            ? "Level 20 — A legendary milestone! Select a transcendent Epic Boon or feat to empower your character."
+                        {isBoonLevel
+                            ? `Level ${pendingLevel} — A legendary milestone! Select a transcendent Epic Boon or feat to empower your character.`
                             : `Level ${pendingLevel} — Choose to improve your ability scores or take a powerful feat`
                         }
                     </DialogDescription>
@@ -233,7 +235,7 @@ export function ASIFeatDialog({ character, onUpdate }: ASIFeatDialogProps) {
                             value="feat"
                             className="font-cinzel text-xs font-semibold tracking-wider data-[state=active]:bg-[#181a24] data-[state=active]:text-[#e0bc75] data-[state=active]:border data-[state=active]:border-[#c5a059]/50 text-slate-400"
                         >
-                            {pendingLevel === 20 ? "🌟 Epic Boons & Feats" : "Feat"}
+                            {isBoonLevel ? "🌟 Epic Boons & Feats" : "Feat"}
                         </TabsTrigger>
                     </TabsList>
 

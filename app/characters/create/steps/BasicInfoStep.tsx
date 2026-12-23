@@ -84,39 +84,9 @@ export default function BasicInfoStep({
 
     return (
         <div className="space-y-6">
-            {/* Ruleset Toggle */}
-            <div className="space-y-2">
-                <Label className="text-xs font-semibold text-[#d1cdb8]/80 uppercase tracking-wider">Ruleset Version</Label>
-                <div className="flex space-x-3">
-                    <button
-                        type="button"
-                        onClick={() => updateFormData({ ruleset_version: '2024', race_id: null, background_id: null, character_class_id: null })}
-                        className={`px-4 py-2 text-xs font-lora font-bold rounded transition-all cursor-pointer ${
-                            formData.ruleset_version === '2024'
-                                ? "bg-[#c5a059] text-[#0c0d12] shadow-[0_0_12px_rgba(197,160,89,0.35)] border border-[#e0bc75]"
-                                : "bg-[#12141a] text-[#d1cdb8]/70 border border-[#c5a059]/25 hover:bg-[#c5a059]/10 hover:text-[#d1cdb8]"
-                        }`}
-                    >
-                        2024 (Standard)
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => updateFormData({ ruleset_version: '2014', race_id: null, background_id: null, character_class_id: null })}
-                        className={`px-4 py-2 text-xs font-lora font-bold rounded transition-all cursor-pointer ${
-                            formData.ruleset_version === '2014'
-                                ? "bg-[#c5a059] text-[#0c0d12] shadow-[0_0_12px_rgba(197,160,89,0.35)] border border-[#e0bc75]"
-                                : "bg-[#12141a] text-[#d1cdb8]/70 border border-[#c5a059]/25 hover:bg-[#c5a059]/10 hover:text-[#d1cdb8]"
-                        }`}
-                    >
-                        2014 (Legacy)
-                    </button>
-                </div>
-                <p className="text-xs text-[#d1cdb8]/60 font-lora italic">
-                    {is2024
-                        ? "Using 2024 SRD 5.2 rules. Species do not provide Ability Score Increases; Backgrounds do."
-                        : "Using 2014 SRD 5.1 rules. Races provide Ability Score Increases."}
-                </p>
-            </div>
+            <p className="text-xs text-[#d1cdb8]/60 font-lora italic">
+                Using 2024 SRD 5.2 rules. Species do not provide Ability Score Increases; Backgrounds do.
+            </p>
 
             {/* Character Name */}
             <div className="space-y-2">

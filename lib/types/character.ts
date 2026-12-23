@@ -246,6 +246,7 @@ export interface CharacterFeature {
     options?: string[];
     selection?: string[];
     choice_limit?: number;
+    option_descriptions?: Record<string, string>;
 }
 
 export interface CharacterCreateData {
