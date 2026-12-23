@@ -193,7 +193,7 @@ function FloatingCombatText({ text }: { text: AttackFeedback }) {
         return (
             <div className="animate-combat-hit flex flex-col items-center select-none">
                 <span className="font-cinzel text-2xl sm:text-3xl font-black tracking-widest uppercase text-purple-400 drop-shadow-[0_0_18px_rgba(192,132,252,0.9)]">
-                    ✨ {text.spellName ? text.spellName.toUpperCase() : "SPELL HIT!"}
+                    {text.critical ? "💥 CRITICAL!" : "✨"} {text.spellName ? text.spellName.toUpperCase() : "SPELL HIT!"}
                 </span>
                 {text.damage != null && text.damage > 0 && (
                     <span className="font-fira-sans text-xl sm:text-2xl font-extrabold text-red-400 drop-shadow-[0_0_12px_rgba(220,38,38,0.85)] mt-0.5">

@@ -722,11 +722,13 @@ export default function CombatPage() {
                 if (resolvedTargetId) {
                     setLastAttackFeedback({
                         targetId: resolvedTargetId,
-                        hit: res.data.is_healing ? true : (res.data.save_success === false || !res.data.save_type),
+                        hit: res.data.hit ?? (res.data.is_healing ? true : (res.data.save_success === false || !res.data.save_type)),
+                        critical: !!res.data.critical,
                         damage: res.data.damage || 0,
                         timestamp: Date.now(),
                         spellName: res.data.spell_name,
-                        isSpell: true,
+                        // A spell attack that misses is shown like any other miss
+                        isSpell: res.data.hit !== false || !!res.data.save_type,
                         isHealing: !!res.data.is_healing,
                         healingAmount: res.data.healing_amount || 0,
                         saveSuccess: res.data.save_success,

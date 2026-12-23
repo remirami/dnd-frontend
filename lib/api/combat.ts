@@ -113,6 +113,8 @@ export const combatApi = {
             save_roll?: number;
             save_total?: number;
             save_success?: boolean;
+            hit?: boolean | null; // null for spells without an attack roll
+            critical?: boolean;
             damage?: number;
             condition_applied?: string | null;
             concentration_started?: boolean;
