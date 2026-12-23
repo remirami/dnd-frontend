@@ -661,6 +661,8 @@ export default function CombatPage() {
         casterId: number;
         targetId: number | null;
         targetIds?: number[];
+        areaX?: number;
+        areaY?: number;
         spellName: string;
         spellLevel: number;
         saveType?: string;
@@ -702,6 +704,8 @@ export default function CombatPage() {
                 caster_id: data.casterId,
                 target_id: data.targetId,
                 target_ids: data.targetIds,
+                area_x: data.areaX,
+                area_y: data.areaY,
                 spell_name: data.spellName,
                 spell_level: data.spellLevel,
                 save_type: data.saveType,
@@ -1352,7 +1356,7 @@ export default function CombatPage() {
         setAoeTargeting(config);
     };
 
-    const handleConfirmAoECast = async (data: { targetIds: number[] }) => {
+    const handleConfirmAoECast = async (data: { targetIds: number[]; areaX?: number; areaY?: number }) => {
         const current = getCurrentParticipant();
         if (!aoeTargeting || !current) return;
         const config = aoeTargeting;
@@ -1365,6 +1369,8 @@ export default function CombatPage() {
             casterId: current.id,
             targetId: data.targetIds[0] || null,
             targetIds: data.targetIds,
+            areaX: data.areaX,
+            areaY: data.areaY,
             spellName: config.spell?.name || config.featureName || "Spell",
             spellLevel: config.spellLevel ?? 0,
             saveType: config.saveType,

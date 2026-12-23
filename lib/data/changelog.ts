@@ -17,14 +17,40 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.17.0";
+export const CURRENT_VERSION = "v1.18.0";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.18.0",
+        date: "December 23, 2026",
+        title: "Spells That Last",
+        tag: "Latest",
+        summary: "Spells now keep working after the turn they are cast, as in SRD 5.2.",
+        items: [
+            {
+                id: "lasting-spell-effects",
+                title: "Lasting Spell Effects",
+                description: "Burning, later damage and conditions go on until a saving throw, the spell's time or the caster's concentration ends them.",
+                category: "spell",
+            },
+            {
+                id: "spell-areas",
+                title: "Spell Areas",
+                description: "Moonbeam, Web, Spirit Guardians and other areas affect creatures that enter them or stay in them.",
+                category: "spell",
+            },
+            {
+                id: "repeatable-spells",
+                title: "Using a Spell Again",
+                description: "Call Lightning, Moonbeam, Sunbeam and similar spells can be used on later turns without another slot.",
+                category: "spell",
+            },
+        ],
+    },
     {
         version: "v1.17.0",
         date: "October 22, 2026",
         title: "Magic Item Mechanics, Equipment Stat Overrides, Attunement Engine & AC Bonuses",
-        tag: "Latest",
         summary: "Transformed static, descriptive magic items into active gameplay mechanics. Implemented dynamic AC calculations from magical armors, shields, and protective accessories; ability score overrides (Amulet of Health, Gauntlets of Ogre Power, Headband of Intellect, Belts of Giant Strength); strict 5e attunement enforcement across combat and inventory; corrected 252 misclassified database items; and added live combat property badges across the inventory UI and paperdoll.",
         items: [
             {

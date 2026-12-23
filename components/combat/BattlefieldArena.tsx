@@ -66,7 +66,7 @@ interface BattlefieldArenaProps {
     isOperating?: boolean;
     aoeTargeting?: AoETargetingConfig | null;
     aoeHoverPreview?: AoETargetingConfig | null;
-    onConfirmAoECast?: (data: { targetIds: number[] }) => Promise<void>;
+    onConfirmAoECast?: (data: { targetIds: number[]; areaX?: number; areaY?: number }) => Promise<void>;
     onCancelAoETargeting?: () => void;
     environmentalEffects?: import("@/lib/types/combat").EnvironmentalEffect[];
     viewMode?: "grid" | "duel";
@@ -563,7 +563,8 @@ export function BattlefieldArena({
                 />
 
                 {/* Live Clash Card (Reveals on enemy hover, locks on click, dismisses on unhover/unlock/death) */}
-                {activeDefender && (
+                {/* Not while aiming a spell: it would cover the Confirm button */}
+                {activeDefender && !aoeTargeting && (
                     <div className="absolute top-2 right-2 sm:right-4 z-40 max-w-sm sm:max-w-md w-[calc(100%-1rem)] sm:w-96 pointer-events-auto">
                         <ClashCard
                             attacker={currentParticipant}

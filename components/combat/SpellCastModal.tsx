@@ -279,8 +279,11 @@ function SpellCastModalContent({
     }, [caster.character?.stats?.spell_attack_bonus, caster.character?.proficiency_bonus, spellcastingMod]);
 
     // Slot selection state - default to lowest available slot level >= baseLevel
+    // A spell they concentrate on, such as Call Lightning, can be used again without a slot
+    const repeatLevel = caster.repeatable_spell?.spell === spell.name.toLowerCase() ? caster.repeatable_spell.level : 0;
     const initialLevel = useMemo(() => {
         if (baseLevel === 0) return 0;
+        if (repeatLevel) return repeatLevel;
         const baseSlot = getSpellSlots(baseLevel);
         if (baseSlot && baseSlot.remaining > 0) return baseLevel;
         const charSlots = caster.character?.stats?.spell_slots || {};
@@ -295,7 +298,7 @@ function SpellCastModalContent({
             }
         }
         return baseLevel;
-    }, [baseLevel, getSpellSlots, caster.character?.stats?.spell_slots]);
+    }, [baseLevel, repeatLevel, getSpellSlots, caster.character?.stats?.spell_slots]);
 
     const [selectedLevel, setSelectedLevel] = useState<number>(initialLevel);
     const [isRitual, setIsRitual] = useState<boolean>(false);
@@ -751,7 +754,8 @@ function SpellCastModalContent({
 
     // Check slot availability
     const currentSlotInfo = selectedLevel > 0 ? getSpellSlots(selectedLevel) : null;
-    const hasSlotsRemaining = baseLevel === 0 || isRitual || (currentSlotInfo ? currentSlotInfo.remaining > 0 : true);
+    const repeats = repeatLevel > 0 && selectedLevel <= repeatLevel;
+    const hasSlotsRemaining = baseLevel === 0 || isRitual || repeats || (currentSlotInfo ? currentSlotInfo.remaining > 0 : true);
 
     const requiresConcentration = spell.spell_details?.concentration ?? (mechanics.requiresConcentration || false);
 
@@ -943,6 +947,12 @@ function SpellCastModalContent({
                                         );
                                     })}
                                 </div>
+                            )}
+
+                            {repeats && (
+                                <p className="text-emerald-300 text-[11px] mt-1 font-semibold">
+                                    You are concentrating on {spell.name}: using it again needs no spell slot.
+                                </p>
                             )}
 
                             {!hasSlotsRemaining && (

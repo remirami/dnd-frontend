@@ -1001,8 +1001,9 @@ export function ActionDock({
                                                                 const s = getSpellSlots(lvl);
                                                                 return s && s.remaining > 0;
                                                             });
-                                                            const noSlots = slots !== null && slots.remaining <= 0 && !hasHigherSlot;
-                                                            const isUpcastOnly = slots !== null && slots.remaining <= 0 && hasHigherSlot;
+                                                            const repeats = currentParticipant?.repeatable_spell?.spell === spell.name.toLowerCase();
+                                                            const noSlots = !repeats && slots !== null && slots.remaining <= 0 && !hasHigherSlot;
+                                                            const isUpcastOnly = !repeats && slots !== null && slots.remaining <= 0 && hasHigherSlot;
                                                             const disabled = !hasAttacksLeft || currentIsIncapacitated || isAttacking || (noSlots && !spell.is_ritual);
                                                             const spellRange = spell.range || spell.spell_details?.range;
                                                             const spellDesc = spell.description || spell.spell_details?.description;
