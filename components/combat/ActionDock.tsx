@@ -1004,7 +1004,9 @@ export function ActionDock({
                                                             const repeats = currentParticipant?.repeatable_spell?.spell === spell.name.toLowerCase();
                                                             const noSlots = !repeats && slots !== null && slots.remaining <= 0 && !hasHigherSlot;
                                                             const isUpcastOnly = !repeats && slots !== null && slots.remaining <= 0 && hasHigherSlot;
-                                                            const disabled = !hasAttacksLeft || currentIsIncapacitated || isAttacking || (noSlots && !spell.is_ritual);
+                                                            const repeatCost = repeats && currentParticipant?.repeatable_spell?.ready ? currentParticipant.repeatable_spell.cost : undefined;
+                                                            const canAct = repeatCost === "free" || (repeatCost === "bonus" ? !currentParticipant?.bonus_action_used : hasAttacksLeft);
+                                                            const disabled = !canAct || currentIsIncapacitated || isAttacking || (noSlots && !spell.is_ritual);
                                                             const spellRange = spell.range || spell.spell_details?.range;
                                                             const spellDesc = spell.description || spell.spell_details?.description;
                                                             const aoeConfig = withSrdArea(getAoESpellConfig(spell.name, spellDesc, spellRange), spell.spell_details);

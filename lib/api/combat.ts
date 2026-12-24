@@ -91,6 +91,7 @@ export const combatApi = {
         metamagic?: string;
         twinned_target_id?: number;
         careful_target_ids?: number[];
+        spell_choice?: string;
         overchannel?: boolean;
     }) =>
         apiClient.post<{
