@@ -483,6 +483,8 @@ export interface EnvironmentalEffect {
     hazard_area_radius?: number | null;
     description?: string;
     is_active?: boolean;
+    /** The lasting spell behind it. Gust of Wind blows `toward` a direction */
+    spell?: { name?: string; toward?: [number, number] } | null;
 }
 
 export interface CombatSession {

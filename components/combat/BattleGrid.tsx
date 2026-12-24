@@ -673,6 +673,9 @@ function BattleGridComponent({
             celestial?: boolean;
             silent?: boolean;
             storm?: boolean;
+            windy?: boolean;
+            globe?: boolean;
+            bead?: boolean;
             icy?: boolean;
             difficult?: boolean;
         }>();
@@ -682,7 +685,7 @@ function BattleGridComponent({
             for (let r = 0; r < ROWS; r++) {
                 const tileX = c * 5;
                 const tileY = r * 5;
-                let greased = false, fogged = false, webbed = false, darkness = false, spikes = false, toxic = false, fire = false, radiant = false, swarm = false, spirits = false, blades = false, celestial = false, silent = false, storm = false, icy = false, difficult = false;
+                let greased = false, fogged = false, webbed = false, darkness = false, spikes = false, toxic = false, fire = false, radiant = false, swarm = false, spirits = false, blades = false, celestial = false, silent = false, storm = false, windy = false, globe = false, bead = false, icy = false, difficult = false;
                 for (const eff of environmentalEffects) {
                     if (eff.is_active === false) continue;
                     if (eff.effect_type === "terrain") {
@@ -741,6 +744,26 @@ function BattleGridComponent({
                                 silent = true;
                             } else if (eff.hazard_type === "storm") {
                                 storm = true;
+                            } else if (eff.hazard_type === "wind") {
+                                // Gust of Wind blows in a line from the caster
+                                const toward = eff.spell?.toward;
+                                const alongX = tileX - eff.hazard_area_x;
+                                const alongY = tileY - eff.hazard_area_y;
+                                const length = toward ? Math.hypot(toward[0], toward[1]) : 0;
+                                const inLine = toward && length > 0
+                                    ? alongX * toward[0] + alongY * toward[1] > 0
+                                        && Math.abs(alongX * toward[1] - alongY * toward[0]) / length <= 5
+                                    : true;
+                                if (inLine) {
+                                    windy = true;
+                                    difficult = difficult || Boolean(toward);
+                                }
+                            } else if (eff.hazard_type === "ice_wall") {
+                                icy = true;
+                            } else if (eff.hazard_type === "globe") {
+                                globe = true;
+                            } else if (eff.hazard_type === "bead") {
+                                bead = true;
                             } else if (eff.hazard_type === "wall_of_fire" || eff.hazard_type === "fire_cloud") {
                                 fire = true;
                             } else if (eff.hazard_type === "moonbeam") {
@@ -749,8 +772,8 @@ function BattleGridComponent({
                         }
                     }
                 }
-                if (greased || fogged || webbed || darkness || spikes || toxic || fire || radiant || swarm || spirits || blades || celestial || silent || storm || icy || difficult) {
-                    map.set(`${c},${r}`, { greased, fogged, webbed, darkness, spikes, toxic, fire, radiant, swarm, spirits, blades, celestial, silent, storm, icy, difficult });
+                if (greased || fogged || webbed || darkness || spikes || toxic || fire || radiant || swarm || spirits || blades || celestial || silent || storm || windy || globe || bead || icy || difficult) {
+                    map.set(`${c},${r}`, { greased, fogged, webbed, darkness, spikes, toxic, fire, radiant, swarm, spirits, blades, celestial, silent, storm, windy, globe, bead, icy, difficult });
                 }
             }
         }
@@ -1967,6 +1990,9 @@ function BattleGridComponent({
                                     : env?.celestial ? { icon: "🌟", label: "Holy Light" }
                                     : env?.silent ? { icon: "🔇", label: "Silence" }
                                     : env?.storm ? { icon: "⛈️", label: "Storm" }
+                                    : env?.windy ? { icon: "💨", label: "Strong Wind" }
+                                    : env?.globe ? { icon: "🔵", label: "Globe" }
+                                    : env?.bead ? { icon: "🔥", label: "Glowing Bead" }
                                     : env?.icy ? { icon: "🧊", label: "Ice" }
                                     : null;
 
