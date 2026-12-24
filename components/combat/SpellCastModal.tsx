@@ -213,6 +213,7 @@ export interface SpellCastModalProps {
         twinnedTargetId?: number;
         carefulTargetIds?: number[];
         chosenDamageType?: string;
+        spellChoice?: string;
         overchannel?: boolean;
     }) => Promise<void>;
     onStartAoETargeting?: (config: AoETargetingConfig) => void;
@@ -252,6 +253,9 @@ function SpellCastModalContent({
     );
     const damageTypeChoices = srd?.random_damage_type ? undefined : srd?.damage_types;
     const [chosenDamageType, setChosenDamageType] = useState<string | undefined>(damageTypeChoices?.[0]);
+
+    const spellChoices = srd ? spell.spell_details?.mechanics?.choices : undefined;
+    const [spellChoice, setSpellChoice] = useState<string | undefined>(spellChoices?.[0]?.value);
 
     // Determine spellcasting ability modifier
     const spellcastingMod = useMemo(() => {
@@ -755,6 +759,8 @@ function SpellCastModalContent({
     // Check slot availability
     const currentSlotInfo = selectedLevel > 0 ? getSpellSlots(selectedLevel) : null;
     const repeats = repeatLevel > 0 && selectedLevel <= repeatLevel;
+    const repeatCost = repeats && caster.repeatable_spell?.ready ? caster.repeatable_spell.cost : undefined;
+    const costsBonusAction = repeatCost ? repeatCost === "bonus" : isBonusAction;
     const hasSlotsRemaining = baseLevel === 0 || isRitual || repeats || (currentSlotInfo ? currentSlotInfo.remaining > 0 : true);
 
     const requiresConcentration = spell.spell_details?.concentration ?? (mechanics.requiresConcentration || false);
@@ -835,6 +841,7 @@ function SpellCastModalContent({
                     ? carefulTargetIds
                     : undefined,
             chosenDamageType,
+            spellChoice,
             overchannel: overchannels || undefined,
         });
         onClose();
@@ -951,8 +958,25 @@ function SpellCastModalContent({
 
                             {repeats && (
                                 <p className="text-emerald-300 text-[11px] mt-1 font-semibold">
-                                    You are concentrating on {spell.name}: using it again needs no spell slot.
+                                    You are concentrating on {spell.name}: using it again needs no spell slot
+                                    {repeatCost === "bonus" ? " and takes a Bonus Action" : repeatCost === "free" ? " and no action" : ""}.
                                 </p>
+                            )}
+
+                            {spellChoices && (
+                                <label className="flex items-center gap-2 mt-2 text-xs text-purple-200">
+                                    Effect
+                                    <select
+                                        aria-label="Spell effect"
+                                        value={spellChoice}
+                                        onChange={(e) => setSpellChoice(e.target.value)}
+                                        className="bg-[#10121a] border border-purple-800 rounded text-purple-200 px-1.5 py-0.5"
+                                    >
+                                        {spellChoices.map((choice) => (
+                                            <option key={choice.value} value={choice.value}>{choice.label}</option>
+                                        ))}
+                                    </select>
+                                </label>
                             )}
 
                             {!hasSlotsRemaining && (
@@ -1417,7 +1441,7 @@ function SpellCastModalContent({
                                 5e Ruleset Mechanics
                             </span>
                             <span className="text-[10px] text-slate-400 font-fira-sans">
-                                Action Cost: <strong className={isBonusAction ? "text-amber-400" : "text-emerald-400"}>{isBonusAction ? "1 Bonus Action" : "1 Action"}</strong>
+                                Action Cost: <strong className={costsBonusAction ? "text-amber-400" : "text-emerald-400"}>{repeatCost === "free" ? "None" : costsBonusAction ? "1 Bonus Action" : "1 Action"}</strong>
                             </span>
                         </div>
 

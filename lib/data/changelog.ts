@@ -17,14 +17,40 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.18.0";
+export const CURRENT_VERSION = "v1.19.0";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.19.0",
+        date: "December 24, 2026",
+        title: "More Spells That Last",
+        tag: "Latest",
+        summary: "More SRD 5.2 spells keep their full effect after the turn they are cast.",
+        items: [
+            {
+                id: "more-lasting-spells",
+                title: "Curses, Confusion and Hot Metal",
+                description: "Bestow Curse lets you choose its effect, Confusion decides what its targets do, and Heat Metal, Ray of Enfeeblement and Phantasmal Force last.",
+                category: "spell",
+            },
+            {
+                id: "conjured-spirits",
+                title: "Conjured Spirits",
+                description: "The Conjure spells and Guardian of Faith now bring the spirits of SRD 5.2 instead of single creatures.",
+                category: "spell",
+            },
+            {
+                id: "greater-areas",
+                title: "Walls, Storms and Silence",
+                description: "Blade Barrier, Wall of Thorns, Earthquake, Storm of Vengeance, Silence and Holy Aura work for as long as they last.",
+                category: "spell",
+            },
+        ],
+    },
     {
         version: "v1.18.0",
         date: "December 23, 2026",
         title: "Spells That Last",
-        tag: "Latest",
         summary: "Spells now keep working after the turn they are cast, as in SRD 5.2.",
         items: [
             {

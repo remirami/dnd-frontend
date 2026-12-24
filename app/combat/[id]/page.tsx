@@ -678,6 +678,7 @@ export default function CombatPage() {
         twinnedTargetId?: number;
         carefulTargetIds?: number[];
         chosenDamageType?: string;
+        spellChoice?: string;
         overchannel?: boolean;
     }) => {
         const current = getCurrentParticipant();
@@ -686,7 +687,15 @@ export default function CombatPage() {
             alert(`${current.name} is ${incapacitatingName} and cannot take actions.`);
             return;
         }
-        if (data.isBonusAction) {
+        // Using a spell again can take less than casting it
+        const repeat = current.repeatable_spell;
+        const repeatCost = repeat?.ready && repeat.spell === data.spellName.toLowerCase() && data.spellLevel <= repeat.level
+            ? repeat.cost
+            : undefined;
+        const isBonusAction = repeatCost ? repeatCost === "bonus" : data.isBonusAction;
+        if (repeatCost === "free") {
+            // It takes no action
+        } else if (isBonusAction) {
             if (current.bonus_action_used) {
                 alert(`${current.name} has already used their bonus action this turn.`);
                 return;
@@ -714,13 +723,14 @@ export default function CombatPage() {
                 is_healing: data.isHealing,
                 is_ritual: data.isRitual,
                 requires_concentration: data.requiresConcentration,
-                is_bonus_action: data.isBonusAction,
+                is_bonus_action: isBonusAction,
                 casting_time: data.castingTime,
                 half_on_save: data.halfOnSave,
                 metamagic: data.metamagic,
                 twinned_target_id: data.twinnedTargetId,
                 careful_target_ids: data.carefulTargetIds,
                 damage_type_name: data.chosenDamageType,
+                spell_choice: data.spellChoice,
                 overchannel: data.overchannel,
             });
 

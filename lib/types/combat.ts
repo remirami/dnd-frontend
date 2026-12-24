@@ -121,6 +121,7 @@ export interface SpellMechanics {
     damage_type?: string;
     damage_types?: string[]; // the caster chooses, unless random_damage_type
     random_damage_type?: boolean;
+    choices?: Array<{ value: string; label: string }>; // such as what a curse does
     damage2?: string;
     damage2_type?: string;
     upcast_dice?: number;
@@ -291,7 +292,14 @@ export interface CombatParticipant {
     brutal_strikes?: Array<{ name: string }>;
     brutal_strike_limit?: number;
     /** A spell they concentrate on and can use again without another slot, such as Call Lightning */
-    repeatable_spell?: { spell: string; level: number; round: number } | null;
+    repeatable_spell?: {
+        spell: string;
+        level: number;
+        round: number;
+        /** What using it again takes, and whether that is possible this turn */
+        cost?: "action" | "bonus" | "free";
+        ready?: boolean;
+    } | null;
     can_overchannel?: boolean;
     overchannel_used?: number;
     second_wind_used?: boolean;

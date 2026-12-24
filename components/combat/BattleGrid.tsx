@@ -669,6 +669,10 @@ function BattleGridComponent({
             radiant?: boolean;
             swarm?: boolean;
             spirits?: boolean;
+            blades?: boolean;
+            celestial?: boolean;
+            silent?: boolean;
+            storm?: boolean;
             icy?: boolean;
             difficult?: boolean;
         }>();
@@ -678,7 +682,7 @@ function BattleGridComponent({
             for (let r = 0; r < ROWS; r++) {
                 const tileX = c * 5;
                 const tileY = r * 5;
-                let greased = false, fogged = false, webbed = false, darkness = false, spikes = false, toxic = false, fire = false, radiant = false, swarm = false, spirits = false, icy = false, difficult = false;
+                let greased = false, fogged = false, webbed = false, darkness = false, spikes = false, toxic = false, fire = false, radiant = false, swarm = false, spirits = false, blades = false, celestial = false, silent = false, storm = false, icy = false, difficult = false;
                 for (const eff of environmentalEffects) {
                     if (eff.is_active === false) continue;
                     if (eff.effect_type === "terrain") {
@@ -728,6 +732,15 @@ function BattleGridComponent({
                                 difficult = true;
                             } else if (eff.hazard_type === "spirits") {
                                 spirits = true;
+                            } else if (eff.hazard_type === "blades") {
+                                blades = true;
+                                difficult = true;
+                            } else if (eff.hazard_type === "celestial") {
+                                celestial = true;
+                            } else if (eff.hazard_type === "silence") {
+                                silent = true;
+                            } else if (eff.hazard_type === "storm") {
+                                storm = true;
                             } else if (eff.hazard_type === "wall_of_fire" || eff.hazard_type === "fire_cloud") {
                                 fire = true;
                             } else if (eff.hazard_type === "moonbeam") {
@@ -736,8 +749,8 @@ function BattleGridComponent({
                         }
                     }
                 }
-                if (greased || fogged || webbed || darkness || spikes || toxic || fire || radiant || swarm || spirits || icy || difficult) {
-                    map.set(`${c},${r}`, { greased, fogged, webbed, darkness, spikes, toxic, fire, radiant, swarm, spirits, icy, difficult });
+                if (greased || fogged || webbed || darkness || spikes || toxic || fire || radiant || swarm || spirits || blades || celestial || silent || storm || icy || difficult) {
+                    map.set(`${c},${r}`, { greased, fogged, webbed, darkness, spikes, toxic, fire, radiant, swarm, spirits, blades, celestial, silent, storm, icy, difficult });
                 }
             }
         }
@@ -1950,6 +1963,10 @@ function BattleGridComponent({
                                 const isRadiantTile = !!env?.radiant;
                                 const spellMarker = env?.swarm ? { icon: "🦗", label: "Insects" }
                                     : env?.spirits ? { icon: "👻", label: "Spirits" }
+                                    : env?.blades ? { icon: "🗡️", label: "Whirling Blades" }
+                                    : env?.celestial ? { icon: "🌟", label: "Holy Light" }
+                                    : env?.silent ? { icon: "🔇", label: "Silence" }
+                                    : env?.storm ? { icon: "⛈️", label: "Storm" }
                                     : env?.icy ? { icon: "🧊", label: "Ice" }
                                     : null;
 
