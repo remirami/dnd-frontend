@@ -17,14 +17,45 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.19.0";
+export const CURRENT_VERSION = "v1.20.0";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.20.0",
+        date: "December 24, 2026",
+        title: "Monsters Cast Their Spells",
+        tag: "Latest",
+        summary: "Monsters use the spells in their SRD 5.2 stat blocks by the same rules as players, and the last lasting spells work.",
+        items: [
+            {
+                id: "monster-spellcasting",
+                title: "Monster Spellcasting",
+                description: "Mages, dragons, priests and other casters choose from their own spells, with their own save DC, daily uses, concentration and lasting effects.",
+                category: "combat",
+                details: [
+                    "Healing Word, Misty Step and Spiritual Weapon as Bonus Actions",
+                    "Shield and Counterspell as Reactions",
+                    "Spells as Legendary Actions, and in place of one of a dragon's attacks",
+                ],
+            },
+            {
+                id: "charmed-by",
+                title: "Charmed Creatures",
+                description: "A creature charmed by a spell can't attack or harm the one who charmed it.",
+                category: "combat",
+            },
+            {
+                id: "last-lasting-spells",
+                title: "Mazes, Hands and Gusts",
+                description: "Maze, Banishment, Arcane Hand, Gust of Wind, Wall of Ice, Resilient Sphere, Dragon's Breath, Warding Bond and others keep their effect.",
+                category: "spell",
+            },
+        ],
+    },
     {
         version: "v1.19.0",
         date: "December 24, 2026",
         title: "More Spells That Last",
-        tag: "Latest",
         summary: "More SRD 5.2 spells keep their full effect after the turn they are cast.",
         items: [
             {
