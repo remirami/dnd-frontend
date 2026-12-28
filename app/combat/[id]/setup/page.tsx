@@ -8,10 +8,13 @@ import { charactersApi } from "@/lib/api/characters";
 import { enemiesApi } from "@/lib/api/enemies";
 import FantasyCard from "@/components/ui/FantasyCard";
 import Navbar from "@/components/layout/Navbar";
+import EncounterCalculator from "@/components/encounters/EncounterCalculator";
+import DifficultyMeter from "@/components/encounters/DifficultyMeter";
 import { Swords, Skull, Users, Search, X, Play, Trash2, Shuffle, ChevronDown, Check, AlertTriangle } from "lucide-react";
 import type { Character } from "@/lib/types/character";
 import type { Enemy } from "@/lib/types/enemy";
 import type { CombatSession, CombatParticipant } from "@/lib/types/combat";
+import type { EncounterSuggestion } from "@/lib/types/encounter";
 
 const MAX_TOTAL_PARTICIPANTS = 16;
 const MAX_PARTY_PARTICIPANTS = 6;
@@ -185,6 +188,11 @@ export default function CombatSetupPage() {
     const isPartyFull = partyCount >= MAX_PARTY_PARTICIPANTS;
     const isEnemyFull = enemyCount >= MAX_ENEMY_PARTICIPANTS;
     const isTotalFull = totalCount >= MAX_TOTAL_PARTICIPANTS;
+    const partyLevels = partyParticipants.map((p) => {
+        const hero = characters.find((c) => c.id === p.character?.id || c.name === p.name) ?? p.character;
+        return (hero as { total_level?: number } | undefined)?.total_level || hero?.level || 1;
+    });
+    const enemyRatings = enemyParticipants.map((p) => String(p.challenge_rating ?? ""));
 
     useEffect(() => {
         if (!isAuthenticated) {
@@ -473,6 +481,7 @@ export default function CombatSetupPage() {
                 current_hp: resolvedEnemy.hit_points || 10,
                 max_hp: resolvedEnemy.hit_points || 10,
                 armor_class: resolvedEnemy.armor_class || 10,
+                challenge_rating: resolvedEnemy.challenge_rating,
                 is_active: true,
                 conditions: [],
             } as any;
@@ -506,6 +515,17 @@ export default function CombatSetupPage() {
                 setSession(prevSession);
             }
             showWarning(`Failed to add enemy: ${error.response?.data?.error || error.message}`);
+        }
+    };
+
+    const handleUseSuggestion = async (suggestion: EncounterSuggestion) => {
+        try {
+            const { data } = await combatApi.setEnemies(
+                sessionId, suggestion.monsters.map(({ enemy_id, count }) => ({ enemy_id, count })));
+            setSession(applyDesiredCharacterState(data.session));
+            updateServerMap(data.session);
+        } catch (error: any) {
+            showWarning(`Failed to set up the fight: ${error.response?.data?.error || error.message}`);
         }
     };
 
@@ -736,6 +756,13 @@ export default function CombatSetupPage() {
                     </div>
                 </FantasyCard>
 
+                {/* ── ENCOUNTER CALCULATOR ── */}
+                <EncounterCalculator
+                    party={partyLevels}
+                    useLabel={enemyCount > 0 ? "Replace enemies" : "Add to fight"}
+                    onUse={handleUseSuggestion}
+                />
+
                 {/* ── ENEMY BESTIARY ── */}
                 <FantasyCard className="p-0 overflow-hidden">
                     {/* Section header */}
@@ -951,6 +978,8 @@ export default function CombatSetupPage() {
                             </p>
                         ) : (
                             <div className="space-y-5">
+                                <DifficultyMeter party={partyLevels} challengeRatings={enemyRatings} />
+
                                 {/* Heroes */}
                                 {heroParticipants.length > 0 && (
                                     <div>

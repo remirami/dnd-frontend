@@ -17,14 +17,39 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.21.0";
+export const CURRENT_VERSION = "v1.22.0";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.22.0",
+        date: "December 28, 2026",
+        title: "Encounter Calculator",
+        tag: "Latest",
+        summary: "The fight setup page suggests monsters that suit your party, and shows how hard a fight is before you start it.",
+        items: [
+            {
+                id: "encounter-calculator",
+                title: "Suggest an Encounter",
+                description: "Pick your heroes and a difficulty, and get fights by the SRD 5.2 rules. One click puts the monsters in your fight.",
+                category: "feature",
+                details: [
+                    "Choose one boss, a boss with helpers, a small group or many monsters",
+                    "Filter by monster type, such as undead or dragons",
+                    "Labels warn about monsters above your level and dangerous spells",
+                ],
+            },
+            {
+                id: "difficulty-meter",
+                title: "Difficulty Meter",
+                description: "The encounter roster rates any fight from Trivial to Beyond High, also with monsters you picked yourself.",
+                category: "feature",
+            },
+        ],
+    },
     {
         version: "v1.21.0",
         date: "December 28, 2026",
         title: "Walls and Animated Objects",
-        tag: "Latest",
         summary: "Wall spells stand as straight walls on the battlefield, and more high-level spells keep their full SRD 5.2 effect.",
         items: [
             {
