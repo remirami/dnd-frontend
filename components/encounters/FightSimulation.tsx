@@ -61,7 +61,7 @@ function Report({ report }: { report: SimulationReport }) {
                     <div className="h-full rounded-full bg-[#c5a059]" style={{ width: `${report.win_rate}%` }} />
                 </div>
                 <p className="font-lora text-[11px] text-[#d1cdb8]/60">
-                    {report.fights} simulated fights of {report.rounds} rounds on average. Luck alone can move this by {report.margin} points.
+                    Simulated {report.fights} times. Rounds per fight: {report.rounds}. Luck alone can move this by ±{report.margin}%.
                     {report.undecided > 0 && ` In ${report.undecided}% of them, nobody had won after 30 rounds.`}
                 </p>
             </div>
