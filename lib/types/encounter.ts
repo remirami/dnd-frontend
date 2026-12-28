@@ -34,3 +34,30 @@ export interface EncounterRating {
     above_level: string[];
     many_monsters: boolean;
 }
+
+export interface PlannedMonster {
+    enemy_id: number;
+    count: number;
+    name: string;
+    challenge_rating: string;
+    creature_type: string;
+}
+
+/** What a player fills in on the planner page */
+export interface PlanDraft {
+    name: string;
+    notes: string;
+    /** Ids of saved characters */
+    heroes: number[];
+    /** Levels of heroes that aren't saved characters */
+    extra_levels: number[];
+    monsters: PlannedMonster[];
+}
+
+export interface EncounterPlan extends PlanDraft {
+    id: number;
+    /** The level of each hero */
+    party: number[];
+    difficulty: EncounterRatingLevel | null;
+    updated_at: string;
+}

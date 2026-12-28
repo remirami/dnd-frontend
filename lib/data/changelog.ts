@@ -17,14 +17,33 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.22.0";
+export const CURRENT_VERSION = "v1.23.0";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.23.0",
+        date: "December 28, 2026",
+        title: "Encounter Planner",
+        tag: "Latest",
+        summary: "Prepare fights ahead of time on the new Planner page, and start them when you're ready.",
+        items: [
+            {
+                id: "encounter-planner",
+                title: "Encounter Planner",
+                description: "Build a fight for any party, with suggestions and the difficulty meter, and save it for later.",
+                category: "feature",
+                details: [
+                    "Use your own heroes, or just enter their levels",
+                    "Save up to 50 plans with notes, and copy or change them",
+                    "Set up a real fight from a plan with one click",
+                ],
+            },
+        ],
+    },
     {
         version: "v1.22.0",
         date: "December 28, 2026",
         title: "Encounter Calculator",
-        tag: "Latest",
         summary: "The fight setup page suggests monsters that suit your party, and shows how hard a fight is before you start it.",
         items: [
             {
