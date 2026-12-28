@@ -134,7 +134,7 @@ export interface SpellMechanics {
     healing_adds_modifier?: boolean;
     upcast_healing?: number;
     upcast_healing_dice?: number;
-    area?: { shape: "sphere" | "cone" | "line" | "cube" | "cylinder" | "emanation"; size: number };
+    area?: { shape: "sphere" | "cone" | "line" | "cube" | "cylinder" | "emanation" | "wall"; size: number };
     burst?: string;
     burst_type?: string;
     burst_save?: SaveAbility;
@@ -483,8 +483,8 @@ export interface EnvironmentalEffect {
     hazard_area_radius?: number | null;
     description?: string;
     is_active?: boolean;
-    /** The lasting spell behind it. Gust of Wind blows `toward` a direction */
-    spell?: { name?: string; toward?: [number, number] } | null;
+    /** The lasting spell behind it. Gust of Wind blows `toward` a direction. A wall faces it, and has a length */
+    spell?: { name?: string; toward?: [number, number]; wall?: number } | null;
 }
 
 export interface CombatSession {
@@ -608,13 +608,14 @@ export interface AoETargetingConfig {
     isFeature?: boolean;
     origin?: 'caster' | 'target';
     targetFilter?: 'all' | 'enemies' | 'allies' | 'undead' | 'fiend_or_undead' | 'bloodied_allies';
-    shape: 'sphere' | 'cone' | 'line' | 'cube' | 'cylinder';
+    shape: 'sphere' | 'cone' | 'line' | 'cube' | 'cylinder' | 'wall';
     size: number;
     saveType?: string;
     saveDc?: number;
     damageFormula?: string;
     damageType?: string;
     chosenDamageType?: string;
+    spellChoice?: string;
     overchannel?: boolean;
     isHealing?: boolean;
     halfOnSave?: boolean;

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { isInWall, wallDirection } from "@/lib/data/spellAoE";
 import type { CombatParticipant, AoETargetingConfig, EnvironmentalEffect } from "@/lib/types/combat";
 import { isIncapacitating, isBuffCondition } from "@/lib/data/conditions";
 import { BattleToken, TokenViewMode, CameraMode } from "./BattleToken";
@@ -278,7 +279,7 @@ interface BattleGridProps {
     isOperating?: boolean;
     aoeTargeting?: AoETargetingConfig | null;
     aoeHoverPreview?: AoETargetingConfig | null;
-    onConfirmAoECast?: (data: { targetIds: number[]; areaX?: number; areaY?: number }) => Promise<void>;
+    onConfirmAoECast?: (data: { targetIds: number[]; areaX?: number; areaY?: number; spellChoice?: string }) => Promise<void>;
     onCancelAoETargeting?: () => void;
     environmentalEffects?: EnvironmentalEffect[];
     onSwitchToDuel?: () => void;
@@ -382,8 +383,9 @@ function getAoECells(
     targetRow: number,
     casterCol: number,
     casterRow: number,
-    shape: 'sphere' | 'cone' | 'line' | 'cube' | 'cylinder',
-    sizeFt: number
+    shape: 'sphere' | 'cone' | 'line' | 'cube' | 'cylinder' | 'wall',
+    sizeFt: number,
+    choice?: string
 ): Set<string> {
     const affected = new Set<string>();
     const radiusSquares = Math.round(sizeFt / 5);
@@ -436,6 +438,15 @@ function getAoECells(
                     if (distAlong >= 0 && distAlong <= sizeFt && distPerp <= 3.5) {
                         affected.add(`${c},${r}`);
                     }
+                }
+            }
+        }
+    } else if (shape === 'wall') {
+        const toward = wallDirection(targetCol - casterCol, targetRow - casterRow, choice);
+        for (let c = 0; c < COLS; c++) {
+            for (let r = 0; r < ROWS; r++) {
+                if (isInWall((c - targetCol) * 5, (r - targetRow) * 5, toward, sizeFt)) {
+                    affected.add(`${c},${r}`);
                 }
             }
         }
@@ -677,6 +688,10 @@ function BattleGridComponent({
             globe?: boolean;
             bead?: boolean;
             icy?: boolean;
+            thorns?: boolean;
+            force?: boolean;
+            prismatic?: boolean;
+            shell?: boolean;
             difficult?: boolean;
         }>();
         if (!environmentalEffects || environmentalEffects.length === 0) return map;
@@ -685,9 +700,14 @@ function BattleGridComponent({
             for (let r = 0; r < ROWS; r++) {
                 const tileX = c * 5;
                 const tileY = r * 5;
-                let greased = false, fogged = false, webbed = false, darkness = false, spikes = false, toxic = false, fire = false, radiant = false, swarm = false, spirits = false, blades = false, celestial = false, silent = false, storm = false, windy = false, globe = false, bead = false, icy = false, difficult = false;
+                let greased = false, fogged = false, webbed = false, darkness = false, spikes = false, toxic = false, fire = false, radiant = false, swarm = false, spirits = false, blades = false, celestial = false, silent = false, storm = false, windy = false, globe = false, bead = false, icy = false, thorns = false, force = false, prismatic = false, shell = false, difficult = false;
                 for (const eff of environmentalEffects) {
                     if (eff.is_active === false) continue;
+                    // Walls stand straight, whatever their type
+                    const wallX = eff.hazard_area_x ?? eff.cover_area_x;
+                    const wallY = eff.hazard_area_y ?? eff.cover_area_y;
+                    if (eff.spell?.wall && eff.spell.toward && wallX != null && wallY != null &&
+                        !isInWall(tileX - wallX, tileY - wallY, eff.spell.toward, eff.spell.wall)) continue;
                     if (eff.effect_type === "terrain") {
                         if (eff.terrain_type === "mud" && eff.cover_area_x != null && eff.cover_area_y != null) {
                             if (Math.max(Math.abs(tileX - eff.cover_area_x), Math.abs(tileY - eff.cover_area_y)) <= (eff.cover_area_radius ?? 5)) {
@@ -701,11 +721,15 @@ function BattleGridComponent({
                                 difficult = true;
                             }
                         }
-                        if ((eff.description?.toLowerCase().includes("web") || eff.terrain_type === "thick_vegetation") && eff.cover_area_x != null && eff.cover_area_y != null) {
+                        if ((eff.description?.toLowerCase().includes("web") || (eff.terrain_type === "thick_vegetation" && !eff.spell?.wall)) && eff.cover_area_x != null && eff.cover_area_y != null) {
                             if (Math.max(Math.abs(tileX - eff.cover_area_x), Math.abs(tileY - eff.cover_area_y)) <= (eff.cover_area_radius ?? 10)) {
                                 webbed = true;
                                 difficult = true;
                             }
+                        }
+                        if (eff.terrain_type === "thick_vegetation" && eff.spell?.wall) {
+                            thorns = true;
+                            difficult = true;
                         }
                         if (eff.description?.toLowerCase().includes("spike") && eff.cover_area_x != null && eff.cover_area_y != null) {
                             if (Math.hypot(tileX - eff.cover_area_x, tileY - eff.cover_area_y) <= ((eff.cover_area_radius ?? 20) + 1.0)) {
@@ -746,7 +770,7 @@ function BattleGridComponent({
                                 storm = true;
                             } else if (eff.hazard_type === "wind") {
                                 // Gust of Wind blows in a line from the caster
-                                const toward = eff.spell?.toward;
+                                const toward = eff.spell?.wall ? undefined : eff.spell?.toward;
                                 const alongX = tileX - eff.hazard_area_x;
                                 const alongY = tileY - eff.hazard_area_y;
                                 const length = toward ? Math.hypot(toward[0], toward[1]) : 0;
@@ -760,6 +784,12 @@ function BattleGridComponent({
                                 }
                             } else if (eff.hazard_type === "ice_wall") {
                                 icy = true;
+                            } else if (eff.hazard_type === "force_wall") {
+                                force = true;
+                            } else if (eff.hazard_type === "prismatic") {
+                                prismatic = true;
+                            } else if (eff.hazard_type === "shell") {
+                                shell = true;
                             } else if (eff.hazard_type === "globe") {
                                 globe = true;
                             } else if (eff.hazard_type === "bead") {
@@ -772,13 +802,16 @@ function BattleGridComponent({
                         }
                     }
                 }
-                if (greased || fogged || webbed || darkness || spikes || toxic || fire || radiant || swarm || spirits || blades || celestial || silent || storm || windy || globe || bead || icy || difficult) {
-                    map.set(`${c},${r}`, { greased, fogged, webbed, darkness, spikes, toxic, fire, radiant, swarm, spirits, blades, celestial, silent, storm, windy, globe, bead, icy, difficult });
+                if (greased || fogged || webbed || darkness || spikes || toxic || fire || radiant || swarm || spirits || blades || celestial || silent || storm || windy || globe || bead || icy || thorns || force || prismatic || shell || difficult) {
+                    map.set(`${c},${r}`, { greased, fogged, webbed, darkness, spikes, toxic, fire, radiant, swarm, spirits, blades, celestial, silent, storm, windy, globe, bead, icy, thorns, force, prismatic, shell, difficult });
                 }
             }
         }
         return map;
     }, [environmentalEffects]);
+
+    // Walls stand across the caster's line of sight, or run along it
+    const [wallChoice, setWallChoice] = useState<'across' | 'along'>('across');
 
     // Ref to the grid container for measuring cell sizes for the token overlay
     const gridContainerRef = useRef<HTMLDivElement>(null);
@@ -1142,8 +1175,8 @@ function BattleGridComponent({
     // Check if cell has impassable obstacle
     const isCellSolid = useCallback((col: number, row: number) => {
         const feat = terrainMap.get(`${col},${row}`);
-        return feat?.blocksMovement ?? false;
-    }, [terrainMap]);
+        return (feat?.blocksMovement ?? false) || !!environmentalMap.get(`${col},${row}`)?.force;
+    }, [terrainMap, environmentalMap]);
 
     // Living creature positions (moving through another creature's space counts as difficult terrain in 5e)
     const otherCreatureCells = useMemo(() => {
@@ -1326,6 +1359,7 @@ function BattleGridComponent({
 
     // 5E AoE Spell & Feat Footprint Calculation (Active Targeting or Hover Preview)
     const activeAoE = aoeTargeting || aoeHoverPreview;
+    const aoeChoice = activeAoE?.shape === 'wall' ? wallChoice : activeAoE?.spellChoice;
     const isCasterCentered = activeAoE?.origin === 'caster';
     const centerCol = isCasterCentered ? curCol : (hoveredCell ? Math.round(hoveredCell.x / 5) : curCol);
     const centerRow = isCasterCentered ? curRow : (hoveredCell ? Math.round(hoveredCell.y / 5) : curRow);
@@ -1333,8 +1367,8 @@ function BattleGridComponent({
     const aoeFootprint = useMemo(() => {
         if (!activeAoE) return new Set<string>();
         if (!isCasterCentered && !hoveredCell) return new Set<string>();
-        return getAoECells(centerCol, centerRow, curCol, curRow, activeAoE.shape, activeAoE.size);
-    }, [activeAoE, isCasterCentered, hoveredCell, centerCol, centerRow, curCol, curRow]);
+        return getAoECells(centerCol, centerRow, curCol, curRow, activeAoE.shape, activeAoE.size, aoeChoice);
+    }, [activeAoE, aoeChoice, isCasterCentered, hoveredCell, centerCol, centerRow, curCol, curRow]);
 
     // Active participants in AoE footprint with targeted filter matching (e.g. undead, fiend, allies)
     const aoeTargets = useMemo(() => {
@@ -1351,7 +1385,11 @@ function BattleGridComponent({
                     return;
                 }
                 const coords = resolveParticipantCoords(p, allParticipants);
-                if (aoeFootprint.has(`${coords.col},${coords.row}`)) {
+                // A large creature is caught if any of its tiles is
+                const tiles = getParticipantSizeTiles(p);
+                const isCaught = Array.from({ length: tiles * tiles }).some((_, i) =>
+                    aoeFootprint.has(`${coords.col + (i % tiles)},${coords.row + Math.floor(i / tiles)}`));
+                if (isCaught) {
                     all.push(p);
                     const isEnemy = p.participant_type === 'enemy';
                     if (isEnemy) {
@@ -1408,7 +1446,7 @@ function BattleGridComponent({
 
         // Where the area is, for spells that stay on the battlefield
         const [areaX, areaY] = isCasterCentered ? [curX, curY] : [targetX, targetY];
-        await onConfirmAoECast({ targetIds, areaX, areaY });
+        await onConfirmAoECast({ targetIds, areaX, areaY, spellChoice: aoeChoice });
     };
 
     // Handle tile click
@@ -1612,6 +1650,16 @@ function BattleGridComponent({
                             {!isCasterCentered && !hoveredCell ? '🎯 Click a square to aim' : `✓ ${aoeTargeting.isFeature ? `Invoke ${aoeTargeting.featureName}` : 'Confirm Cast'}`}
                         </button>
 
+                        {aoeTargeting.shape === 'wall' && (
+                            <button
+                                type="button"
+                                onClick={() => setWallChoice(wallChoice === 'across' ? 'along' : 'across')}
+                                title={wallChoice === 'across' ? 'The wall stands across your line of sight' : 'The wall runs along your line of sight'}
+                                className="px-3 py-1 rounded border border-amber-500/60 bg-amber-950/50 hover:bg-amber-900/70 text-amber-200 font-cinzel font-bold text-xs cursor-pointer transition-all"
+                            >
+                                ↻ Turn Wall
+                            </button>
+                        )}
                         {onCancelAoETargeting && (
                             <button
                                 type="button"
@@ -1994,6 +2042,10 @@ function BattleGridComponent({
                                     : env?.globe ? { icon: "🔵", label: "Globe" }
                                     : env?.bead ? { icon: "🔥", label: "Glowing Bead" }
                                     : env?.icy ? { icon: "🧊", label: "Ice" }
+                                    : env?.thorns ? { icon: "🌵", label: "Wall of Thorns" }
+                                    : env?.prismatic ? { icon: "🌈", label: "Prismatic Wall" }
+                                    : env?.force ? { icon: "🛡️", label: "Wall of Force" }
+                                    : env?.shell ? { icon: "🫧", label: "Antilife Shell" }
                                     : null;
 
                                 const distFromCur = getChebyshevDist(curX, curY, tileX, tileY);

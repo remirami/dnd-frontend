@@ -360,13 +360,16 @@ export function ActionDock({
 
     const activeSummons = useMemo(() => {
         if (!currentParticipant || !allParticipants) return [];
-        return allParticipants.filter(p =>
+        const summons = allParticipants.filter(p =>
             p.is_active && (
                 p.summon_details?.summoned_by === currentParticipant.id ||
                 (p as any).feature_uses?.summoned_by === currentParticipant.id ||
                 (p as any).feature_uses?.caster_id === currentParticipant.id
             )
         );
+        // One command goes to all animated objects, so one button is enough
+        const firstObject = summons.find(p => p.name.includes('Animated Object'));
+        return summons.filter(p => p === firstObject || !p.name.includes('Animated Object'));
     }, [currentParticipant, allParticipants]);
 
     // If it's an enemy turn, display the Autonomous AI indicator card with interactive controls
@@ -3196,7 +3199,8 @@ export function ActionDock({
                         const sDetails = summon.summon_details || (summon as any).feature_uses || {};
                         const sType = sDetails.summon_type || 'minion';
                         const isSpellObj = sType === 'spell_object';
-                        const sName = summon.name.replace(/\s*\(.*?\)/, '');
+                        const isObjects = summon.name.includes('Animated Object');
+                        const sName = isObjects ? 'Animated Objects' : summon.name.replace(/\s*\(.*?\)/, '');
                         const isBaUsed = Boolean(currentParticipant?.bonus_action_used);
 
                         return (
@@ -3223,8 +3227,8 @@ export function ActionDock({
                                                 setIsOperating(false);
                                             }
                                         }}
-                                        disabled={currentIsIncapacitated || isOperating || (isSpellObj && isBaUsed)}
-                                        title={`Command ${sName} to attack/ram ${selectedTarget.name}${isSpellObj ? ' (Uses Bonus Action)' : ''}`}
+                                        disabled={currentIsIncapacitated || isOperating || ((isSpellObj || isObjects) && isBaUsed)}
+                                        title={`Command ${sName} to attack/ram ${selectedTarget.name}${isSpellObj || isObjects ? ' (Uses Bonus Action)' : ''}`}
                                         className="px-2 py-1 rounded text-[10px] font-cinzel font-bold border border-purple-400 bg-purple-950/60 hover:bg-purple-800/80 text-purple-200 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                     >
                                         {sName.toLowerCase().includes('flaming') ? 'Ram' : 'Strike'}

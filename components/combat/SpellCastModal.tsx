@@ -1605,6 +1605,7 @@ function SpellCastModalContent({
                                         damageFormula: computedFormula || aoeDef?.damageFormula || "",
                                         damageType: mechanics.damageType || aoeDef?.damageType,
                                         chosenDamageType,
+                                        spellChoice,
                                         overchannel: overchannels || undefined,
                                         isHealing: isHealingSpell,
                                         halfOnSave: mechanics.halfOnSave ?? aoeDef?.halfOnSave ?? true,
