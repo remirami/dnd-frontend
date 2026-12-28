@@ -77,6 +77,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     logout: async () => {
         await authApi.logout();
+        // The next player on this computer starts with an empty planner
+        sessionStorage.removeItem('encounterDraft');
         set({ token: null, user: null, isAuthenticated: false });
     },
 

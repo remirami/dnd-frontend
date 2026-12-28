@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/stores/authStore";
-import { User as UserIcon, LogOut, ExternalLink } from "lucide-react";
+import { User as UserIcon, LogOut, ExternalLink, ScrollText } from "lucide-react";
 import FantasyCard from "@/components/ui/FantasyCard";
 import ParchmentScroll from "@/components/ui/ParchmentScroll";
 import FancyHeaderLogo from "@/components/ui/FancyHeaderLogo";
@@ -77,6 +77,15 @@ export default function Home() {
       tooltipHeader: "✦ ENTER THE ARENA ✦",
       tooltipText:
         "Initiate tactical turn-based skirmishes. Track initiative order, manage hit points & spells, roll dice, and review your War Archives.",
+    },
+    {
+      id: "planner",
+      title: "PLANNER",
+      icon: <ScrollText strokeWidth={1.25} className="w-16 h-16 md:w-20 md:h-20 text-[#c5a059]" />,
+      href: "/planner",
+      tooltipHeader: "✦ PREPARE A FIGHT ✦",
+      tooltipText:
+        "Build and save encounters for any party, see how hard they are, and start them when you're ready.",
     },
     {
       id: "gauntlet",
@@ -174,8 +183,8 @@ export default function Home() {
 
       {/* Main Content Area */}
       <div className="w-full max-w-5xl mx-auto space-y-12">
-        {/* The Three Pillars Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 items-start">
+        {/* The Pillars Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 items-start">
           {pillars.map((pillar) => {
             const isMobileTooltipOpen = activeMobileTooltip === pillar.id;
 
@@ -191,7 +200,7 @@ export default function Home() {
                     className="block focus:outline-none cursor-not-allowed select-none"
                   >
                     <FantasyCard
-                      className="p-8 md:p-10 flex flex-col items-center justify-between min-h-[260px] md:min-h-[290px] border-slate-800/80 bg-[#0a0c12]/75 opacity-65 grayscale-[35%] hover:border-slate-700 relative overflow-hidden transition-all duration-300"
+                      className="p-8 md:p-10 lg:px-3 flex flex-col items-center justify-between min-h-[260px] md:min-h-[290px] border-slate-800/80 bg-[#0a0c12]/75 opacity-65 grayscale-[35%] hover:border-slate-700 relative overflow-hidden transition-all duration-300"
                       glowOnHover={false}
                     >
                       {/* Under Construction Pill Badge */}
@@ -212,7 +221,7 @@ export default function Home() {
                           <div className="h-[1px] w-8 bg-gradient-to-l from-transparent to-slate-500" />
                         </div>
 
-                        <h2 className="font-cinzel-decorative text-xl md:text-2xl font-bold tracking-widest text-slate-400">
+                        <h2 className="font-cinzel-decorative text-xl md:text-2xl lg:text-lg xl:text-xl font-bold tracking-widest lg:tracking-wide whitespace-nowrap text-slate-400">
                           {pillar.title}
                         </h2>
                         <span className="text-[10px] font-lora italic text-amber-400/80 block mt-1 tracking-wide">
@@ -233,7 +242,7 @@ export default function Home() {
                     }}
                     className="block focus:outline-none"
                   >
-                    <FantasyCard className="p-8 md:p-10 flex flex-col items-center justify-between min-h-[260px] md:min-h-[290px] cursor-pointer group">
+                    <FantasyCard className="p-8 md:p-10 lg:px-3 flex flex-col items-center justify-between min-h-[260px] md:min-h-[290px] cursor-pointer group">
                       <div className="my-auto flex items-center justify-center transition-all duration-300 group-hover:scale-105 group-hover:drop-shadow-[0_0_15px_rgba(197,160,89,0.4)]">
                         {pillar.icon}
                       </div>
@@ -246,7 +255,7 @@ export default function Home() {
                           <div className="h-[1px] w-8 bg-gradient-to-l from-transparent to-[#c5a059]" />
                         </div>
 
-                        <h2 className="font-cinzel-decorative text-xl md:text-2xl font-bold tracking-widest text-[#c5a059] group-hover:text-[#e0bc75] transition-colors">
+                        <h2 className="font-cinzel-decorative text-xl md:text-2xl lg:text-lg xl:text-xl font-bold tracking-widest lg:tracking-wide whitespace-nowrap text-[#c5a059] group-hover:text-[#e0bc75] transition-colors">
                           {pillar.title}
                         </h2>
                       </div>

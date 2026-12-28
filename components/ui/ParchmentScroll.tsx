@@ -72,7 +72,7 @@ export default function ParchmentScroll({ className = "" }: ParchmentScrollProps
             </span>
             <span>
               he grand codex of beasts and adversaries. Research the anatomy, armor class, actions,
-              multiattacks, and legendary abilities of over 2,300 SRD creatures imported directly from Open5e.
+              multiattacks, and legendary abilities of over 300 SRD 5.2 creatures.
             </span>
           </div>
 

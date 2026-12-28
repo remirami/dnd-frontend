@@ -4,7 +4,15 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuthStore } from "@/lib/stores/authStore";
-import { User as UserIcon, LogOut, Sparkles, Plus, Home, Swords, Trophy, Users, BookOpen } from "lucide-react";
+import { User as UserIcon, LogOut, Sparkles, Plus, Home, Swords, Trophy, Users, BookOpen, ScrollText } from "lucide-react";
+
+const PAGES = [
+  { href: "/characters", label: "Characters", Icon: Users },
+  { href: "/combat", label: "Combat Arena", Icon: Swords },
+  { href: "/planner", label: "Planner", Icon: ScrollText },
+  { href: "/gauntlet", label: "The Gauntlet", Icon: Trophy },
+  { href: "/bestiary", label: "Bestiary", Icon: BookOpen },
+];
 
 interface NavbarProps {
   showActions?: boolean;
@@ -48,10 +56,6 @@ export default function Navbar({
 
   const displayName = user?.username ? user.username.toUpperCase() : "ADVENTURER";
 
-  const isCharactersActive = pathname.startsWith("/characters");
-  const isCombatActive = pathname.startsWith("/combat");
-  const isGauntletActive = pathname.startsWith("/gauntlet");
-  const isBestiaryActive = pathname.startsWith("/bestiary");
 
   return (
     <header className="w-full bg-[#0c0d12] border-b border-[#181a21] py-3.5 px-4 sm:px-6 md:px-12 flex items-center justify-between relative z-40">
@@ -65,54 +69,21 @@ export default function Navbar({
         </Link>
 
         {/* Global Desktop Navigation Links */}
-        <nav className="hidden md:flex items-center gap-1.5 font-cinzel text-xs font-bold tracking-wider">
-          <Link
-            href="/characters"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition-all ${
-              isCharactersActive
-                ? "bg-[#c5a059]/20 text-[#c5a059] border border-[#c5a059]/50 shadow-[0_0_10px_rgba(197,160,89,0.2)]"
-                : "text-[#d1cdb8]/70 hover:text-white hover:bg-[#181a24]/60 border border-transparent"
-            }`}
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span>Characters</span>
-          </Link>
-
-          <Link
-            href="/combat"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition-all ${
-              isCombatActive
-                ? "bg-[#c5a059]/20 text-[#c5a059] border border-[#c5a059]/50 shadow-[0_0_10px_rgba(197,160,89,0.2)]"
-                : "text-[#d1cdb8]/70 hover:text-white hover:bg-[#181a24]/60 border border-transparent"
-            }`}
-          >
-            <Swords className="w-3.5 h-3.5" />
-            <span>Combat Arena</span>
-          </Link>
-
-          <Link
-            href="/gauntlet"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition-all ${
-              isGauntletActive
-                ? "bg-[#c5a059]/20 text-[#c5a059] border border-[#c5a059]/50 shadow-[0_0_10px_rgba(197,160,89,0.2)]"
-                : "text-[#d1cdb8]/70 hover:text-white hover:bg-[#181a24]/60 border border-transparent"
-            }`}
-          >
-            <Trophy className="w-3.5 h-3.5" />
-            <span>The Gauntlet</span>
-          </Link>
-
-          <Link
-            href="/bestiary"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded transition-all ${
-              isBestiaryActive
-                ? "bg-[#c5a059]/20 text-[#c5a059] border border-[#c5a059]/50 shadow-[0_0_10px_rgba(197,160,89,0.2)]"
-                : "text-[#d1cdb8]/70 hover:text-white hover:bg-[#181a24]/60 border border-transparent"
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>Bestiary</span>
-          </Link>
+        <nav className="hidden lg:flex items-center gap-1.5 font-cinzel text-xs font-bold tracking-wider">
+          {PAGES.map(({ href, label, Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              className={`flex items-center gap-1.5 px-2 xl:px-3 py-1.5 rounded transition-all whitespace-nowrap ${
+                pathname.startsWith(href)
+                  ? "bg-[#c5a059]/20 text-[#c5a059] border border-[#c5a059]/50 shadow-[0_0_10px_rgba(197,160,89,0.2)]"
+                  : "text-[#d1cdb8]/70 hover:text-white hover:bg-[#181a24]/60 border border-transparent"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{label}</span>
+            </Link>
+          ))}
         </nav>
       </div>
 
@@ -120,7 +91,7 @@ export default function Navbar({
       <div className="flex items-center gap-3">
         {/* Subpage Action Buttons (For pages like Characters) */}
         {showActions && (
-          <div className="hidden lg:flex items-center gap-2 font-lora">
+          <div className="hidden xl:flex items-center gap-2 font-lora">
             {onQuickRandom && (
               <button
                 onClick={disableQuickRandom ? undefined : onQuickRandom}
@@ -183,47 +154,20 @@ export default function Navbar({
                   </div>
 
                   {/* Mobile Navigation Links inside dropdown */}
-                  <div className="md:hidden py-1 border-b border-[#c5a059]/20 space-y-1 mb-2 font-cinzel text-xs font-semibold">
-                    <Link
-                      href="/characters"
-                      onClick={() => setDropdownOpen(false)}
-                      className={`flex items-center gap-2 px-2 py-1.5 rounded transition-colors ${
-                        isCharactersActive ? "text-[#c5a059] bg-[#c5a059]/10" : "text-[#d1cdb8]/80 hover:text-white"
-                      }`}
-                    >
-                      <Users className="w-3.5 h-3.5" />
-                      <span>Characters</span>
-                    </Link>
-                    <Link
-                      href="/combat"
-                      onClick={() => setDropdownOpen(false)}
-                      className={`flex items-center gap-2 px-2 py-1.5 rounded transition-colors ${
-                        isCombatActive ? "text-[#c5a059] bg-[#c5a059]/10" : "text-[#d1cdb8]/80 hover:text-white"
-                      }`}
-                    >
-                      <Swords className="w-3.5 h-3.5" />
-                      <span>Combat Arena</span>
-                    </Link>
-                    <Link
-                      href="/gauntlet"
-                      onClick={() => setDropdownOpen(false)}
-                      className={`flex items-center gap-2 px-2 py-1.5 rounded transition-colors ${
-                        isGauntletActive ? "text-[#c5a059] bg-[#c5a059]/10" : "text-[#d1cdb8]/80 hover:text-white"
-                      }`}
-                    >
-                      <Trophy className="w-3.5 h-3.5" />
-                      <span>The Gauntlet</span>
-                    </Link>
-                    <Link
-                      href="/bestiary"
-                      onClick={() => setDropdownOpen(false)}
-                      className={`flex items-center gap-2 px-2 py-1.5 rounded transition-colors ${
-                        isBestiaryActive ? "text-[#c5a059] bg-[#c5a059]/10" : "text-[#d1cdb8]/80 hover:text-white"
-                      }`}
-                    >
-                      <BookOpen className="w-3.5 h-3.5" />
-                      <span>Bestiary</span>
-                    </Link>
+                  <div className="lg:hidden py-1 border-b border-[#c5a059]/20 space-y-1 mb-2 font-cinzel text-xs font-semibold">
+                    {PAGES.map(({ href, label, Icon }) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        onClick={() => setDropdownOpen(false)}
+                        className={`flex items-center gap-2 px-2 py-1.5 rounded transition-colors ${
+                          pathname.startsWith(href) ? "text-[#c5a059] bg-[#c5a059]/10" : "text-[#d1cdb8]/80 hover:text-white"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{label}</span>
+                      </Link>
+                    ))}
                   </div>
 
                   <Link
@@ -253,39 +197,20 @@ export default function Navbar({
                   </div>
 
                   {/* Mobile Navigation Links inside dropdown */}
-                  <div className="md:hidden py-1 border-b border-[#c5a059]/20 space-y-1 mb-2 font-cinzel text-xs font-semibold">
-                    <Link
-                      href="/characters"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2 px-2 py-1.5 rounded text-[#d1cdb8]/80 hover:text-white"
-                    >
-                      <Users className="w-3.5 h-3.5" />
-                      <span>Characters</span>
-                    </Link>
-                    <Link
-                      href="/combat"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2 px-2 py-1.5 rounded text-[#d1cdb8]/80 hover:text-white"
-                    >
-                      <Swords className="w-3.5 h-3.5" />
-                      <span>Combat Arena</span>
-                    </Link>
-                    <Link
-                      href="/gauntlet"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2 px-2 py-1.5 rounded text-[#d1cdb8]/80 hover:text-white"
-                    >
-                      <Trophy className="w-3.5 h-3.5" />
-                      <span>The Gauntlet</span>
-                    </Link>
-                    <Link
-                      href="/bestiary"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2 px-2 py-1.5 rounded text-[#d1cdb8]/80 hover:text-white"
-                    >
-                      <BookOpen className="w-3.5 h-3.5" />
-                      <span>Bestiary</span>
-                    </Link>
+                  <div className="lg:hidden py-1 border-b border-[#c5a059]/20 space-y-1 mb-2 font-cinzel text-xs font-semibold">
+                    {PAGES.map(({ href, label, Icon }) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        onClick={() => setDropdownOpen(false)}
+                        className={`flex items-center gap-2 px-2 py-1.5 rounded transition-colors ${
+                          pathname.startsWith(href) ? "text-[#c5a059] bg-[#c5a059]/10" : "text-[#d1cdb8]/80 hover:text-white"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{label}</span>
+                      </Link>
+                    ))}
                   </div>
 
                   <Link

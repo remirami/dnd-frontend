@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { encountersApi } from "@/lib/api/encounters";
 import type { EncounterRating, EncounterRatingLevel } from "@/lib/types/encounter";
 
-const LEVELS: Record<EncounterRatingLevel, { label: string; hint: string; text: string; bar: string }> = {
+export const LEVELS: Record<EncounterRatingLevel, { label: string; hint: string; text: string; bar: string }> = {
     trivial: { label: "Trivial", hint: "Hardly a challenge", text: "text-slate-300", bar: "bg-slate-400" },
     low: { label: "Low", hint: "A scary moment or two, but the party should win", text: "text-emerald-400", bar: "bg-emerald-500" },
     moderate: { label: "Moderate", hint: "Could go badly without healing", text: "text-amber-300", bar: "bg-amber-400" },
