@@ -36,6 +36,10 @@ export const combatApi = {
     addParticipant: (id: number, data: { participant_type: 'character' | 'enemy'; character_id?: number; enemy_id?: number; enemy_name?: string }) =>
         apiClient.post<{ message: string; participant: CombatParticipant; session: CombatSession }>(`/combat/sessions/${id}/add_participant/`, data),
 
+    // Fight these monsters instead of the ones picked so far, before the combat starts
+    setEnemies: (id: number, enemies: { enemy_id: number; count: number }[]) =>
+        apiClient.post<{ session: CombatSession }>(`/combat/sessions/${id}/set_enemies/`, { enemies }),
+
     // Remove participant from combat
     removeParticipant: (id: number, data: { participant_id?: number; character_id?: number }) =>
         apiClient.post<{ message: string; session: CombatSession }>(`/combat/sessions/${id}/remove_participant/`, data),
