@@ -1,5 +1,5 @@
 export interface AoESpellDefinition {
-    shape: 'sphere' | 'cone' | 'line' | 'cube' | 'cylinder';
+    shape: 'sphere' | 'cone' | 'line' | 'cube' | 'cylinder' | 'wall';
     size: number; // in feet
     range?: string;
     saveType?: 'DEX' | 'CON' | 'WIS' | 'STR' | 'INT' | 'CHA';
@@ -316,7 +316,7 @@ export const AOE_SPELL_REGISTRY: Record<string, AoESpellDefinition> = {
         castingTime: "1 action",
     },
     "wind wall": {
-        shape: "line",
+        shape: "wall",
         size: 50,
         range: "120 feet",
         saveType: "STR",
@@ -375,7 +375,7 @@ export const AOE_SPELL_REGISTRY: Record<string, AoESpellDefinition> = {
         castingTime: "1 action",
     },
     "wall of fire": {
-        shape: "line",
+        shape: "wall",
         size: 60,
         range: "120 feet",
         saveType: "DEX",
@@ -462,7 +462,7 @@ export const AOE_SPELL_REGISTRY: Record<string, AoESpellDefinition> = {
         castingTime: "1 action",
     },
     "wall of force": {
-        shape: "line",
+        shape: "wall",
         size: 50,
         range: "120 feet",
         requiresConcentration: true,
@@ -471,7 +471,7 @@ export const AOE_SPELL_REGISTRY: Record<string, AoESpellDefinition> = {
 
     // 6th Level+
     "blade barrier": {
-        shape: "line",
+        shape: "wall",
         size: 100,
         range: "90 feet",
         saveType: "DEX",
@@ -522,7 +522,7 @@ export const AOE_SPELL_REGISTRY: Record<string, AoESpellDefinition> = {
         castingTime: "1 action",
     },
     "wall of ice": {
-        shape: "line",
+        shape: "wall",
         size: 100,
         range: "120 feet",
         saveType: "DEX",
@@ -533,7 +533,7 @@ export const AOE_SPELL_REGISTRY: Record<string, AoESpellDefinition> = {
         castingTime: "1 action",
     },
     "wall of thorns": {
-        shape: "line",
+        shape: "wall",
         size: 60,
         range: "120 feet",
         saveType: "DEX",
@@ -654,7 +654,7 @@ export const AOE_SPELL_REGISTRY: Record<string, AoESpellDefinition> = {
         castingTime: "1 action",
     },
     "prismatic wall": {
-        shape: "line",
+        shape: "wall",
         size: 90,
         range: "60 feet",
         castingTime: "1 action",
@@ -823,4 +823,15 @@ export function getAoESpellConfig(
         requiresConcentration: combined.includes('concentration'),
         castingTime: combined.includes('bonus action') ? '1 bonus action' : '1 action',
     };
+}
+
+/** Which way a wall at a place faces: away from the caster if it stands across their line of sight. */
+export function wallDirection(dx: number, dy: number, choice?: string): [number, number] {
+    const sideways = Math.abs(dx) >= Math.abs(dy);
+    return (choice === "along" ? !sideways : sideways) ? [dx >= 0 ? 1 : -1, 0] : [0, dy >= 0 ? 1 : -1];
+}
+
+/** Whether a tile that is dx, dy feet from the middle of a wall is part of it. The backend uses the same rule. */
+export function isInWall(dx: number, dy: number, toward: [number, number], length: number): boolean {
+    return dx * toward[0] + dy * toward[1] === 0 && Math.abs(dx * toward[1] - dy * toward[0]) <= length / 2;
 }

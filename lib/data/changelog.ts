@@ -17,14 +17,45 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.20.0";
+export const CURRENT_VERSION = "v1.21.0";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.21.0",
+        date: "December 28, 2026",
+        title: "Walls and Animated Objects",
+        tag: "Latest",
+        summary: "Wall spells stand as straight walls on the battlefield, and more high-level spells keep their full SRD 5.2 effect.",
+        items: [
+            {
+                id: "straight-walls",
+                title: "Real Walls",
+                description: "Blade Barrier and the Walls of Fire, Ice, Thorns, Force and Wind are straight. While aiming, Turn Wall chooses whether the wall stands across your line of sight or runs along it.",
+                category: "spell",
+                details: [
+                    "Wall of Fire also burns whoever ends their turn within 10 feet behind it",
+                    "Nothing gets through a Wall of Force",
+                    "Prismatic Wall blinds nearby foes, and its layers harm whoever goes through",
+                ],
+            },
+            {
+                id: "animate-objects",
+                title: "Animate Objects",
+                description: "Bring several objects to life. One Bonus Action sends them all at a target.",
+                category: "spell",
+            },
+            {
+                id: "protective-auras",
+                title: "Shells and Auras",
+                description: "Antilife Shell, Aura of Life and Mind Blank protect as the rules say.",
+                category: "spell",
+            },
+        ],
+    },
     {
         version: "v1.20.0",
         date: "December 24, 2026",
         title: "Monsters Cast Their Spells",
-        tag: "Latest",
         summary: "Monsters use the spells in their SRD 5.2 stat blocks by the same rules as players, and the last lasting spells work.",
         items: [
             {

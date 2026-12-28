@@ -1366,7 +1366,7 @@ export default function CombatPage() {
         setAoeTargeting(config);
     };
 
-    const handleConfirmAoECast = async (data: { targetIds: number[]; areaX?: number; areaY?: number }) => {
+    const handleConfirmAoECast = async (data: { targetIds: number[]; areaX?: number; areaY?: number; spellChoice?: string }) => {
         const current = getCurrentParticipant();
         if (!aoeTargeting || !current) return;
         const config = aoeTargeting;
@@ -1392,6 +1392,7 @@ export default function CombatPage() {
             castingTime: config.castingTime,
             halfOnSave: config.halfOnSave ?? true,
             chosenDamageType: config.chosenDamageType,
+            spellChoice: data.spellChoice,
             overchannel: config.overchannel,
         });
     };
