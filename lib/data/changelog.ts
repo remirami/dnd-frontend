@@ -17,14 +17,28 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.24.0";
+export const CURRENT_VERSION = "v1.24.1";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.24.1",
+        date: "December 29, 2026",
+        title: "The Budget, Explained",
+        tag: "Latest",
+        summary: "Point at or tap the budget of an encounter to see what it means.",
+        items: [
+            {
+                id: "budget-hint",
+                title: "What the encounter budget means",
+                description: "Suggested encounters and the difficulty meter now explain the XP budget, with your party's own numbers.",
+                category: "ui",
+            },
+        ],
+    },
     {
         version: "v1.24.0",
         date: "December 28, 2026",
         title: "Fight Simulation",
-        tag: "Latest",
         summary: "See how often your party would win a planned fight, and why.",
         items: [
             {

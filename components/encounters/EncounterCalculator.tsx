@@ -4,7 +4,8 @@ import { useState } from "react";
 import { AlertTriangle, RefreshCw, Sparkles } from "lucide-react";
 import FantasyCard from "@/components/ui/FantasyCard";
 import { encountersApi } from "@/lib/api/encounters";
-import type { EncounterDifficulty, EncounterStyle, EncounterSuggestion } from "@/lib/types/encounter";
+import BudgetHint from "@/components/encounters/BudgetHint";
+import type { EncounterBudgets, EncounterDifficulty, EncounterStyle, EncounterSuggestion } from "@/lib/types/encounter";
 
 const DIFFICULTIES: { value: EncounterDifficulty; label: string }[] = [
     { value: "low", label: "Low" },
@@ -35,7 +36,7 @@ export default function EncounterCalculator({ party, useLabel, onUse }: Encounte
     const [difficulty, setDifficulty] = useState<EncounterDifficulty>("moderate");
     const [style, setStyle] = useState<EncounterStyle | "">("");
     const [creatureType, setCreatureType] = useState("");
-    const [result, setResult] = useState<{ choices: string; suggestions: EncounterSuggestion[] } | null>(null);
+    const [result, setResult] = useState<{ choices: string; budgets: EncounterBudgets; suggestions: EncounterSuggestion[] } | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -48,7 +49,7 @@ export default function EncounterCalculator({ party, useLabel, onUse }: Encounte
         setError("");
         try {
             const { data } = await encountersApi.suggest({ party, difficulty, style, creature_type: creatureType });
-            setResult({ choices, suggestions: data.suggestions });
+            setResult({ choices, budgets: data.budgets, suggestions: data.suggestions });
         } catch {
             setError("Couldn't get suggestions. Please try again in a moment.");
         } finally {
@@ -139,7 +140,13 @@ export default function EncounterCalculator({ party, useLabel, onUse }: Encounte
                                         ))}
                                     </div>
                                     <p className="font-fira-sans text-[11px] text-[#d1cdb8]/50">
-                                        {suggestion.style_label} · {suggestion.total_xp.toLocaleString("en-US")} XP · {suggestion.budget_used}% of the budget
+                                        {suggestion.style_label} · {suggestion.total_xp.toLocaleString("en-US")} XP · {" "}
+                                        <BudgetHint
+                                            budgets={result!.budgets}
+                                            summary={`This fight uses ${suggestion.budget_used}% of the ${DIFFICULTIES.find((d) => d.value === suggestion.difficulty)?.label} budget. Closer to 100% is harder.`}
+                                        >
+                                            {suggestion.budget_used}% of the budget
+                                        </BudgetHint>
                                     </p>
                                     <div className="flex flex-wrap gap-1.5 empty:hidden">
                                         {suggestion.monsters.some((m) => m.above_level) && (
