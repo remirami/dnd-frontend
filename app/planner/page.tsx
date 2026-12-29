@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import DifficultyMeter, { LEVELS } from "@/components/encounters/DifficultyMeter";
 import EncounterCalculator from "@/components/encounters/EncounterCalculator";
+import FightSimulation from "@/components/encounters/FightSimulation";
 import MonsterPicker from "@/components/encounters/MonsterPicker";
 import { charactersApi } from "@/lib/api/characters";
 import { plansApi } from "@/lib/api/encounters";
@@ -19,7 +20,8 @@ import type { Enemy } from "@/lib/types/enemy";
 
 const MAX_HEROES = 6;
 const MAX_MONSTERS = 10;
-const NEW_PLAN: PlanDraft = { name: "", notes: "", heroes: [], extra_levels: [], monsters: [] };
+const CLASSES = ["barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"];
+const NEW_PLAN: PlanDraft = { name: "", notes: "", heroes: [], extra_levels: [], extra_classes: [], monsters: [] };
 /** Keeps unsaved work while the player looks at another page */
 const DRAFT_KEY = "encounterDraft";
 
@@ -28,9 +30,11 @@ const buttonClass = "flex items-center justify-center gap-1.5 px-3 py-1.5 rounde
 const iconClass = "p-1.5 rounded text-[#d1cdb8]/60 hover:text-[#c5a059] hover:bg-[#c5a059]/10 cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-not-allowed";
 
 const levelOf = (hero: Character) => (hero as { total_level?: number }).total_level || hero.level || 1;
+const titleOf = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 const countOf = (monsters: PlannedMonster[]) => monsters.reduce((sum, monster) => sum + monster.count, 0);
-const draftOf = ({ name, notes, heroes, extra_levels, monsters }: PlanDraft): PlanDraft =>
-    ({ name, notes, heroes, extra_levels, monsters });
+/** Only what the player fills in. Work kept from before heroes had a class gets fighters */
+const draftOf = ({ name, notes, heroes, extra_levels, extra_classes, monsters }: PlanDraft): PlanDraft =>
+    ({ name, notes, heroes, extra_levels, extra_classes: extra_levels.map((_, i) => extra_classes?.[i] ?? "fighter"), monsters });
 
 /** The first message in an error from the backend */
 function messageOf(error: unknown, fallback: string): string {
@@ -72,6 +76,7 @@ export default function PlannerPage() {
     const [planId, setPlanId] = useState<number | null>(null);
     const [draft, setDraft] = useState<PlanDraft>(NEW_PLAN);
     const [extraLevel, setExtraLevel] = useState(1);
+    const [extraClass, setExtraClass] = useState("fighter");
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
     const [question, setQuestion] = useState<Question | null>(null);
@@ -97,7 +102,7 @@ export default function PlannerPage() {
                 setPlans(planList.data);
                 const kept = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null") as { planId: number | null; draft: PlanDraft } | null;
                 if (kept) {
-                    setDraft({ ...kept.draft, heroes: kept.draft.heroes.filter((id) => own.some((hero) => hero.id === id)) });
+                    setDraft({ ...draftOf(kept.draft), heroes: kept.draft.heroes.filter((id) => own.some((hero) => hero.id === id)) });
                     setPlanId(planList.data.some((plan) => plan.id === kept.planId) ? kept.planId : null);
                 }
             } catch {
@@ -274,7 +279,7 @@ export default function PlannerPage() {
                 )}
 
                 <FantasyCard className="p-0 overflow-hidden" glowOnHover={false}>
-                    <SectionHeader icon={<Users className="w-4 h-4" />} title="Party" subtitle="Your own heroes, or just levels">
+                    <SectionHeader icon={<Users className="w-4 h-4" />} title="Party" subtitle="Your own heroes, or a class and level">
                         <span className="font-fira-sans text-xs text-[#22c55e] bg-[#22c55e]/10 border border-[#22c55e]/25 px-2.5 py-1 rounded font-semibold">
                             Heroes: {party.length}/{MAX_HEROES}
                         </span>
@@ -309,13 +314,16 @@ export default function PlannerPage() {
                             <select id="extra-level" value={extraLevel} onChange={(e) => setExtraLevel(Number(e.target.value))} className="px-2 py-1.5 bg-[#0e1017] border border-[#c5a059]/25 text-[#d1cdb8] font-lora text-xs rounded outline-none cursor-pointer">
                                 {Array.from({ length: 20 }, (_, i) => <option key={i + 1} value={i + 1}>Level {i + 1}</option>)}
                             </select>
-                            <button type="button" disabled={isPartyFull} onClick={() => change({ extra_levels: [...draft.extra_levels, extraLevel] })} className={buttonClass}>
+                            <select aria-label="Class" value={extraClass} onChange={(e) => setExtraClass(e.target.value)} className="px-2 py-1.5 bg-[#0e1017] border border-[#c5a059]/25 text-[#d1cdb8] font-lora text-xs rounded outline-none cursor-pointer capitalize">
+                                {CLASSES.map((name) => <option key={name} value={name}>{titleOf(name)}</option>)}
+                            </select>
+                            <button type="button" disabled={isPartyFull} onClick={() => change({ extra_levels: [...draft.extra_levels, extraLevel], extra_classes: [...draft.extra_classes, extraClass] })} className={buttonClass}>
                                 <Plus className="w-3.5 h-3.5" /> Add hero
                             </button>
                             {draft.extra_levels.map((level, index) => (
                                 <span key={index} className="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-full border border-[#22c55e]/30 bg-[#22c55e]/10 text-[#d1cdb8] font-lora text-xs">
-                                    Level {level}
-                                    <button type="button" aria-label={`Remove level ${level} hero`} onClick={() => change({ extra_levels: draft.extra_levels.filter((_, i) => i !== index) })} className="p-0.5 rounded-full hover:text-[#e57373] cursor-pointer">
+                                    Level {level} {titleOf(draft.extra_classes[index])}
+                                    <button type="button" aria-label={`Remove level ${level} ${draft.extra_classes[index]}`} onClick={() => change({ extra_levels: draft.extra_levels.filter((_, i) => i !== index), extra_classes: draft.extra_classes.filter((_, i) => i !== index) })} className="p-0.5 rounded-full hover:text-[#e57373] cursor-pointer">
                                         <X className="w-3 h-3" />
                                     </button>
                                 </span>
@@ -372,6 +380,8 @@ export default function PlannerPage() {
                             </>
                         )}
 
+                        {draft.monsters.length > 0 && party.length > 0 && <FightSimulation draft={draft} />}
+
                         <div className="space-y-3 pt-2 border-t border-[#c5a059]/15">
                             <label className="block font-lora text-xs text-[#d1cdb8]/70 space-y-1">
                                 <span>Name</span>
@@ -395,7 +405,7 @@ export default function PlannerPage() {
                             </button>
                         </div>
                         {draft.extra_levels.length > 0 && (
-                            <p className="font-lora text-[11px] text-[#d1cdb8]/50 italic">Heroes added by level only count for the difficulty. You pick who fights on the next page.</p>
+                            <p className="font-lora text-[11px] text-[#d1cdb8]/50 italic">Heroes added by level count for the difficulty and the simulation. For the real fight, you pick your own characters on the next page.</p>
                         )}
                     </div>
                 </FantasyCard>

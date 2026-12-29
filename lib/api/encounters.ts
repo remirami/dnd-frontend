@@ -1,5 +1,5 @@
 import apiClient from './client';
-import type { EncounterBudgets, EncounterDifficulty, EncounterPlan, EncounterRating, EncounterStyle, EncounterSuggestion, PlanDraft } from '@/lib/types/encounter';
+import type { EncounterBudgets, EncounterDifficulty, EncounterPlan, EncounterRating, EncounterStyle, EncounterSuggestion, PlanDraft, SimulationReport } from '@/lib/types/encounter';
 
 export const encountersApi = {
     // Suggest monsters for heroes of these levels
@@ -26,4 +26,8 @@ export const plansApi = {
         apiClient.post<{ session_id: number }>('/encounter-plans/start/', {
             heroes, monsters, auto_delete_oldest: autoDeleteOldest,
         }),
+
+    // Play the fight many times with simplified rules
+    simulate: ({ heroes, extra_levels, extra_classes, monsters }: PlanDraft) =>
+        apiClient.post<SimulationReport>('/encounter-plans/simulate/', { heroes, extra_levels, extra_classes, monsters }),
 };

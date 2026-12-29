@@ -3,8 +3,18 @@ import { test, expect } from '@playwright/test';
 const hero = { id: 3, name: 'Valeros', level: 3, total_level: 5, character_class: { name: 'fighter' } };
 const ogre = { enemy_id: 7, count: 2, name: 'Ogre', challenge_rating: '2', creature_type: 'giant' };
 const plan = {
-  id: 1, name: 'Bridge ambush', notes: 'At dusk', heroes: [3], extra_levels: [4], monsters: [ogre],
+  id: 1, name: 'Bridge ambush', notes: 'At dusk', heroes: [3], extra_levels: [4], extra_classes: ['cleric'], monsters: [ogre],
   party: [5, 4], difficulty: 'moderate', updated_at: '2026-12-28T12:00:00Z',
+};
+
+const report = {
+  fights: 200, win_rate: 72, margin: 7, undecided: 0, rounds: 4.4,
+  heroes: [
+    { name: 'Valeros', level: 5, class: 'fighter', typical: false, damage: 25.1, hit_chance: 77, taken: 30, healed: 12.3, drops: 41, damage_to: [25.1] },
+    { name: 'Cleric', level: 4, class: 'cleric', typical: true, damage: 14, hit_chance: 65, taken: 20, healed: 9, drops: 20, damage_to: [null] },
+  ],
+  monsters: [{ name: 'Ogre', count: 2, damage: 7.5, hit_chance: 45, rounds_up: 2.1, knockouts: 0.61, damage_to: [8.2, 6.6] }],
+  remarks: ["The 2 Ogres are resistant to Valeros' Longsword."],
 };
 
 test.describe('Encounter planner', () => {
@@ -29,6 +39,7 @@ test.describe('Encounter planner', () => {
       const body = request.postDataJSON() ?? {};
       sent.push({ method: request.method(), path, body });
       if (request.method() === 'DELETE') return route.fulfill({ status: 204 });
+      if (path === 'simulate/') return route.fulfill({ json: report });
       if (path === 'start/') {
         return startLimit && !body.auto_delete_oldest
           ? route.fulfill({ status: 400, json: { error: 'Active combat limit reached.', code: 'ACTIVE_LIMIT_REACHED' } })
@@ -43,7 +54,9 @@ test.describe('Encounter planner', () => {
     const save = page.getByRole('button', { name: 'Save plan' });
     await page.getByRole('button', { name: /Valeros/ }).click();
     await page.getByLabel('Add a hero by level:').selectOption('3');
+    await page.getByLabel('Class').selectOption('wizard');
     await page.getByRole('button', { name: 'Add hero' }).click();
+    await expect(page.getByText('Level 3 Wizard')).toBeVisible();
     await expect(page.getByText('Heroes: 2/6')).toBeVisible();
 
     await page.getByPlaceholder(/Search monsters/).fill('zom');
@@ -55,7 +68,7 @@ test.describe('Encounter planner', () => {
     await save.click();
     await expect(page.getByText('"Crypt" is saved.')).toBeVisible();
     expect(sent).toEqual([{ method: 'POST', path: '', body: {
-      name: 'Crypt', notes: '', heroes: [3], extra_levels: [3],
+      name: 'Crypt', notes: '', heroes: [3], extra_levels: [3], extra_classes: ['wizard'],
       monsters: [{ enemy_id: 9, count: 2, name: 'Zombie', challenge_rating: '1/4', creature_type: 'undead' }],
     } }]);
     await expect(page.getByRole('list', { name: 'Saved plans' }).getByRole('listitem')).toHaveCount(2);
@@ -88,5 +101,23 @@ test.describe('Encounter planner', () => {
     await page.getByRole('button', { name: 'Delete oldest & start' }).click();
     await expect(page).toHaveURL(/\/combat\/42\/setup/);
     expect(sent.map(({ body }) => body.auto_delete_oldest)).toEqual([false, true]);
+  });
+
+  test('simulates a fight, and notices when it has changed since', async ({ page }) => {
+    await page.getByRole('button', { name: 'Open Bridge ambush' }).click();
+    await page.getByRole('button', { name: 'Simulate this fight' }).click();
+    const result = page.getByRole('region', { name: 'Fight simulation' });
+    await expect(result).toContainText('72%');
+    await expect(result).toContainText("The 2 Ogres are resistant to Valeros' Longsword.");
+    await expect(result.getByRole('table', { name: 'Heroes', exact: true }).getByRole('row', { name: /Valeros/ })).toContainText('25.1');
+    await expect(result.getByRole('table', { name: 'Damage to monsters' }).getByRole('row', { name: /Cleric/ })).toContainText('–');
+    expect(sent.at(-1)).toMatchObject({ path: 'simulate/', body: {
+      heroes: [3], extra_levels: [4], extra_classes: ['cleric'], monsters: [{ enemy_id: 7, count: 2 }],
+    } });
+
+    await page.getByRole('button', { name: 'One Ogre more' }).click();
+    await expect(result).toContainText('You changed the fight');
+    await page.getByRole('button', { name: 'Simulate again' }).click();
+    await expect(result).not.toContainText('You changed the fight');
   });
 });

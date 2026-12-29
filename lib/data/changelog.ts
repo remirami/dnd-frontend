@@ -17,14 +17,34 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.23.0";
+export const CURRENT_VERSION = "v1.24.0";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.24.0",
+        date: "December 28, 2026",
+        title: "Fight Simulation",
+        tag: "Latest",
+        summary: "See how often your party would win a planned fight, and why.",
+        items: [
+            {
+                id: "fight-simulation",
+                title: "Simulate a planned fight",
+                description: "The Planner plays your fight up to 200 times and shows how often the party wins. It's an estimate, without positions and most conditions.",
+                category: "feature",
+                details: [
+                    "Damage, hit chance, healing and knockouts for every hero and monster",
+                    "Who hurts whom, and remarks such as which monster is immune to your favourite spell",
+                    "Your own heroes fight with their real weapons, spells and hit points",
+                    "Heroes added by level now have a class too",
+                ],
+            },
+        ],
+    },
     {
         version: "v1.23.0",
         date: "December 28, 2026",
         title: "Encounter Planner",
-        tag: "Latest",
         summary: "Prepare fights ahead of time on the new Planner page, and start them when you're ready.",
         items: [
             {
