@@ -145,4 +145,47 @@ test.describe('Encounter planner', () => {
     await page.keyboard.press('Escape');
     await expect(hint).toHaveCount(0);
   });
+
+  test('shows what a monster can do', async ({ page }) => {
+    let requests = 0;
+    await page.route('**/api/enemies/7/', (route) => {
+      requests += 1;
+      return requests === 1 ? route.fulfill({ status: 500, json: {} }) : route.fulfill({ json: {
+        id: 7, name: 'Ogre', size: 'L', size_display: 'Large', creature_type: 'giant', creature_type_display: 'Giant', alignment: 'CE',
+        challenge_rating: '2', hp: 68, ac: 11, stats: { hit_points: 68, armor_class: 11, speed: '40 ft.', strength: 19, dexterity: 8 },
+        resistances: [{ id: 1, resistance_type: 'resistance', damage_type: { name: 'Cold' } }],
+        actions: [{ id: 1, name: 'Greatclub', description: '', action_type: 'action', attack_bonus: 6, has_recharge: false,
+          damage_rolls: [{ id: 1, formula: '2d8+4 bludgeoning', damage_type_name: 'bludgeoning' }] },
+        { id: 2, name: 'Spellcasting', description: 'The ogre casts a spell:\n\nAt Will: Light\n\n1/Day Each: Fly, Fireball', action_type: 'action', has_recharge: false, damage_rolls: [] }],
+      } });
+    });
+    await page.getByRole('button', { name: 'Open Bridge ambush' }).click();
+    // The meter appears above the monster, which would move it away from the mouse
+    await expect(page.getByText('Difficulty: High')).toBeVisible();
+    const name = page.getByLabel('Monsters in this plan').getByRole('button', { name: 'Ogre', exact: true });
+    const card = page.getByRole('dialog', { name: 'About Ogre' });
+
+    await name.hover();
+    await expect(card).toContainText("Couldn't load this monster");
+    await page.getByLabel('Name').hover();
+    await expect(card).toHaveCount(0);
+
+    await name.hover();
+    await expect(card).toContainText('AC 11 · HP 68 · Speed 40 ft.');
+    await expect(card).toContainText('+6 to hit · 2d8+4 bludgeoning');
+    await expect(card).toContainText('Resists cold');
+    await expect(card).toContainText('At Will: Light · 1/Day Each: Fly, Fireball');
+    // The mouse can move into the card
+    await card.getByRole('button', { name: 'Full stat block' }).click();
+    await expect(card).toHaveCount(0);
+    await expect(page.getByText('Damage Resistances:')).toBeVisible();
+    await page.getByRole('button', { name: 'Close Statblock' }).click();
+
+    await name.focus();
+    await page.keyboard.press('Enter');
+    await expect(card).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
+    expect(requests).toBe(2);
+  });
 });
