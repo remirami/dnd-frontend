@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import BudgetHint from "@/components/encounters/BudgetHint";
 import { encountersApi } from "@/lib/api/encounters";
 import type { EncounterRating, EncounterRatingLevel } from "@/lib/types/encounter";
 
@@ -51,7 +52,12 @@ export default function DifficultyMeter({ party, challengeRatings }: DifficultyM
                     <span className="hidden sm:inline"> · {level.hint}</span>
                 </span>
                 <span className="font-fira-sans text-[11px] text-[#d1cdb8]/60">
-                    {rating.total_xp.toLocaleString("en-US")} / {rating.budgets.high.toLocaleString("en-US")} XP
+                    <BudgetHint
+                        budgets={rating.budgets}
+                        summary={`These monsters cost ${rating.total_xp.toLocaleString("en-US")} XP. The bar is full at the High budget, and the lines mark Low and Moderate.`}
+                    >
+                        {rating.total_xp.toLocaleString("en-US")} / {rating.budgets.high.toLocaleString("en-US")} XP
+                    </BudgetHint>
                 </span>
             </div>
             <div className="relative h-2 rounded-full bg-[#0c0d12] border border-[#c5a059]/25">

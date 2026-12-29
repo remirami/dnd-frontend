@@ -120,4 +120,26 @@ test.describe('Encounter planner', () => {
     await page.getByRole('button', { name: 'Simulate again' }).click();
     await expect(result).not.toContainText('You changed the fight');
   });
+
+  test('explains the budget, with a mouse and with a click', async ({ page }) => {
+    await page.route('**/api/encounters/suggest/', (route) => route.fulfill({ json: {
+      budgets: { low: 500, moderate: 750, high: 1100 },
+      suggestions: [{ style: 'group', style_label: 'Small group', difficulty: 'moderate', total_xp: 690, budget_used: 92,
+        monsters: [{ ...ogre, xp: 450, above_level: false, dangerous_spells: false }] }],
+    } }));
+    await page.getByRole('button', { name: 'Open Bridge ambush' }).click();
+    await page.getByRole('button', { name: 'Suggest fights' }).click();
+    const hint = page.getByRole('dialog', { name: 'What the budget means' });
+
+    await page.getByRole('button', { name: '92% of the budget' }).hover();
+    await expect(hint).toContainText('uses 92% of the Moderate budget');
+    await expect(hint).toContainText('750 XP');
+    await page.getByLabel('Name').hover();
+    await expect(hint).toHaveCount(0);
+
+    await page.getByRole('button', { name: '900 / 1,100 XP' }).click();
+    await expect(hint).toContainText('These monsters cost 900 XP');
+    await page.keyboard.press('Escape');
+    await expect(hint).toHaveCount(0);
+  });
 });
