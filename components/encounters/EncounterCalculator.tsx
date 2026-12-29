@@ -5,6 +5,7 @@ import { AlertTriangle, RefreshCw, Sparkles } from "lucide-react";
 import FantasyCard from "@/components/ui/FantasyCard";
 import { encountersApi } from "@/lib/api/encounters";
 import BudgetHint from "@/components/encounters/BudgetHint";
+import { LEVELS } from "@/components/encounters/DifficultyMeter";
 import type { EncounterBudgets, EncounterDifficulty, EncounterStyle, EncounterSuggestion } from "@/lib/types/encounter";
 
 const DIFFICULTIES: { value: EncounterDifficulty; label: string }[] = [
@@ -21,6 +22,7 @@ const STYLES: { value: EncounterStyle | ""; label: string }[] = [
 ];
 const TYPES = ["aberration", "beast", "celestial", "construct", "dragon", "elemental", "fey", "fiend", "giant", "humanoid", "monstrosity", "ooze", "plant", "undead"];
 
+const labelClass = "block font-lora text-[11px] text-[#d1cdb8]/60";
 const selectClass = "px-3 py-1.5 bg-[#0e1017] border border-[#c5a059]/25 hover:border-[#c5a059]/50 focus:border-[#c5a059]/60 text-[#d1cdb8] font-lora text-xs rounded outline-none cursor-pointer";
 
 interface EncounterCalculatorProps {
@@ -80,29 +82,38 @@ export default function EncounterCalculator({ party, useLabel, onUse }: Encounte
                 {party.length === 0 ? (
                     <p className="font-lora text-sm text-[#d1cdb8]/50 italic">Pick your heroes first. The suggestions depend on their levels.</p>
                 ) : (
-                    <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex rounded border border-[#c5a059]/30 overflow-hidden" role="group" aria-label="Difficulty">
-                            {DIFFICULTIES.map(({ value, label }) => (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    aria-pressed={difficulty === value}
-                                    onClick={() => setDifficulty(value)}
-                                    className={`px-3 py-1.5 font-lora text-xs font-semibold cursor-pointer transition-colors ${
-                                        difficulty === value ? "bg-[#c5a059] text-[#0c0d12]" : "bg-[#0e1017] text-[#d1cdb8]/70 hover:text-[#c5a059]"
-                                    }`}
-                                >
-                                    {label}
-                                </button>
-                            ))}
+                    <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
+                        <div className="space-y-1">
+                            <span aria-hidden="true" className={labelClass}>Difficulty</span>
+                            <div className="flex w-fit rounded border border-[#c5a059]/30 overflow-hidden" role="group" aria-label="Difficulty">
+                                {DIFFICULTIES.map(({ value, label }) => (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        aria-pressed={difficulty === value}
+                                        onClick={() => setDifficulty(value)}
+                                        className={`px-3 py-1.5 font-lora text-xs font-semibold cursor-pointer transition-colors ${
+                                            difficulty === value ? "bg-[#c5a059] text-[#0c0d12]" : "bg-[#0e1017] text-[#d1cdb8]/70 hover:text-[#c5a059]"
+                                        }`}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
-                        <select aria-label="Style" value={style} onChange={(e) => setStyle(e.target.value as EncounterStyle | "")} className={selectClass}>
-                            {STYLES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-                        </select>
-                        <select aria-label="Monster type" value={creatureType} onChange={(e) => setCreatureType(e.target.value)} className={selectClass}>
-                            <option value="">Any monster type</option>
-                            {TYPES.map((type) => <option key={type} value={type}>{type.charAt(0).toUpperCase() + type.slice(1)}</option>)}
-                        </select>
+                        <label className="space-y-1">
+                            <span className={labelClass}>Style</span>
+                            <select value={style} onChange={(e) => setStyle(e.target.value as EncounterStyle | "")} className={selectClass}>
+                                {STYLES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                            </select>
+                        </label>
+                        <label className="space-y-1">
+                            <span className={labelClass}>Monster type</span>
+                            <select value={creatureType} onChange={(e) => setCreatureType(e.target.value)} className={selectClass}>
+                                <option value="">Any monster type</option>
+                                {TYPES.map((type) => <option key={type} value={type}>{type.charAt(0).toUpperCase() + type.slice(1)}</option>)}
+                            </select>
+                        </label>
                         <button
                             type="button"
                             onClick={handleSuggest}
@@ -112,6 +123,9 @@ export default function EncounterCalculator({ party, useLabel, onUse }: Encounte
                             <RefreshCw className={`w-3.5 h-3.5 ${busy ? "animate-spin" : ""}`} />
                             {suggestions ? "New suggestions" : "Suggest fights"}
                         </button>
+                        <p className="basis-full font-lora text-xs text-[#d1cdb8]/70">
+                            <strong className={LEVELS[difficulty].text}>{LEVELS[difficulty].label}:</strong> {LEVELS[difficulty].hint}.
+                        </p>
                     </div>
                 )}
 
