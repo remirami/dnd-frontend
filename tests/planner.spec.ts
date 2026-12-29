@@ -128,6 +128,9 @@ test.describe('Encounter planner', () => {
         monsters: [{ ...ogre, xp: 450, above_level: false, dangerous_spells: false }] }],
     } }));
     await page.getByRole('button', { name: 'Open Bridge ambush' }).click();
+    await expect(page.getByText('Moderate: Could go badly without healing.')).toBeVisible();
+    await page.getByRole('button', { name: 'High', exact: true }).click();
+    await expect(page.getByText('High: Could be lethal for one or more heroes.')).toBeVisible();
     await page.getByRole('button', { name: 'Suggest fights' }).click();
     const hint = page.getByRole('dialog', { name: 'What the budget means' });
 

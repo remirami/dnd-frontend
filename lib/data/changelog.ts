@@ -33,6 +33,12 @@ export const CHANGELOG_DATA: ReleaseVersion[] = [
                 description: "Suggested encounters and the difficulty meter now explain the XP budget, with your party's own numbers.",
                 category: "ui",
             },
+            {
+                id: "suggestion-labels",
+                title: "Clearer choices for suggestions",
+                description: "Difficulty, style and monster type now have labels, and each difficulty says what to expect.",
+                category: "ui",
+            },
         ],
     },
     {
