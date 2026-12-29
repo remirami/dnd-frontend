@@ -17,14 +17,34 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.24.1";
+export const CURRENT_VERSION = "v1.25.0";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.25.0",
+        date: "December 30, 2026",
+        title: "Monsters at a Glance",
+        tag: "Latest",
+        summary: "Point at or tap a monster in a suggestion or plan to see what it can do.",
+        items: [
+            {
+                id: "monster-hint",
+                title: "Monster cards in suggestions and plans",
+                description: "A small card shows a monster's armor class, hit points, defenses, attacks and spells, and opens its full stat block.",
+                category: "feature",
+            },
+            {
+                id: "statblock-damage",
+                title: "Damage types shown once",
+                description: "Stat blocks no longer repeat a damage type, such as \"piercing piercing\".",
+                category: "fix",
+            },
+        ],
+    },
     {
         version: "v1.24.1",
         date: "December 29, 2026",
         title: "The Budget, Explained",
-        tag: "Latest",
         summary: "Point at or tap the budget of an encounter to see what it means.",
         items: [
             {

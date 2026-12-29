@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import DifficultyMeter, { LEVELS } from "@/components/encounters/DifficultyMeter";
 import EncounterCalculator from "@/components/encounters/EncounterCalculator";
 import FightSimulation from "@/components/encounters/FightSimulation";
+import MonsterHint from "@/components/encounters/MonsterHint";
 import MonsterPicker from "@/components/encounters/MonsterPicker";
 import { charactersApi } from "@/lib/api/characters";
 import { plansApi } from "@/lib/api/encounters";
@@ -366,7 +367,7 @@ export default function PlannerPage() {
                                     {draft.monsters.map((monster) => (
                                         <li key={monster.enemy_id} className="flex items-center justify-between gap-3 px-4 py-2 rounded bg-[#a63a3a]/5 border border-[#a63a3a]/25">
                                             <span className="min-w-0 truncate font-lora text-sm font-semibold text-[#d1cdb8]">
-                                                {monster.name} <span className="font-fira-sans text-[11px] font-normal text-[#c5a059]/70">CR {monster.challenge_rating}</span>
+                                                <MonsterHint id={monster.enemy_id} name={monster.name} /> <span className="font-fira-sans text-[11px] font-normal text-[#c5a059]/70">CR {monster.challenge_rating}</span>
                                             </span>
                                             <span className="flex items-center gap-1 shrink-0 font-fira-sans text-sm">
                                                 <button type="button" aria-label={`One ${monster.name} fewer`} onClick={() => setCount(monster.enemy_id, monster.count - 1)} className={iconClass}><Minus className="w-3.5 h-3.5" /></button>

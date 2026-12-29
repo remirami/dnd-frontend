@@ -5,6 +5,7 @@ import { AlertTriangle, RefreshCw, Sparkles } from "lucide-react";
 import FantasyCard from "@/components/ui/FantasyCard";
 import { encountersApi } from "@/lib/api/encounters";
 import BudgetHint from "@/components/encounters/BudgetHint";
+import MonsterHint from "@/components/encounters/MonsterHint";
 import { LEVELS } from "@/components/encounters/DifficultyMeter";
 import type { EncounterBudgets, EncounterDifficulty, EncounterStyle, EncounterSuggestion } from "@/lib/types/encounter";
 
@@ -148,7 +149,7 @@ export default function EncounterCalculator({ party, useLabel, onUse }: Encounte
                                     <div className="flex flex-wrap gap-x-4 gap-y-1">
                                         {suggestion.monsters.map((monster) => (
                                             <span key={monster.enemy_id} className="font-lora text-sm font-semibold text-[#d1cdb8]">
-                                                {monster.count} × {monster.name}{" "}
+                                                {monster.count} × <MonsterHint id={monster.enemy_id} name={monster.name} />{" "}
                                                 <span className="font-fira-sans text-[11px] font-normal text-[#c5a059]/70">CR {monster.challenge_rating}</span>
                                             </span>
                                         ))}

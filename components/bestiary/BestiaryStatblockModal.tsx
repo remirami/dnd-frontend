@@ -453,7 +453,7 @@ export function BestiaryStatblockModal({ enemy, isLoading = false, onClose }: Be
                               key={dIdx}
                               className="text-[11px] font-fira-sans px-2 py-0.5 rounded bg-rose-950/40 border border-rose-800/40 text-rose-300"
                             >
-                              {dmg.formula} {dmg.damage_type_name || ""}
+                              {dmg.formula}
                             </span>
                           ))}
                         </div>
