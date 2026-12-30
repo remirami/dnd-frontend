@@ -133,7 +133,10 @@ export const combatApi = {
             session?: CombatSession;
         }>(`/combat/sessions/${sessionId}/cast_spell/`, data),
 
-    // Use consumable item (Potion of Healing, etc.)
+    endGaseousForm: (sessionId: number, participantId: number) =>
+        apiClient.post<{ message: string }>(`/combat/sessions/${sessionId}/end_gaseous_form/`, { participant_id: participantId }),
+
+    // Drink a potion, or give it to an ally: a Bonus Action
     useItem: (sessionId: number, data: {
         participant_id: number;
         target_id?: number;

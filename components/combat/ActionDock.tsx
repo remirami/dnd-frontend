@@ -53,6 +53,7 @@ interface ActionDockProps {
     onApplyHealing: () => void;
     allParticipants?: CombatParticipant[];
     onUseItem?: (itemName: string, targetId?: number) => Promise<void>;
+    onEndGaseousForm?: () => Promise<void>;
     onUseFeature?: (featureName: string, amount?: number, targetId?: number, curePoison?: boolean, extraData?: Record<string, any>) => Promise<void>;
     onForceAiTurn?: () => void;
     onNextTurn?: () => void;
@@ -263,6 +264,7 @@ export function ActionDock({
     onApplyHealing,
     allParticipants = [],
     onUseItem,
+    onEndGaseousForm,
     onUseFeature,
     onForceAiTurn,
     onNextTurn,
@@ -525,8 +527,8 @@ export function ActionDock({
     ) || [];
 
     const inventoryPotions = (charData?.character_items || []).filter((ci: any) =>
-        // Other potions, scrolls and supplies can't be used in a fight yet
-        ci.quantity > 0 && /potion.*healing|healing.*potion/i.test(ci.item_details?.name ?? '')
+        // The backend says what drinking it does in a fight, if anything
+        ci.quantity > 0 && ci.item_details?.drink
     );
 
     const targetParticipant = allParticipants?.find(p => p.id === parseInt(targetId));
@@ -2458,73 +2460,46 @@ export function ActionDock({
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                                {/* Standard Potion of Healing */}
-                                <div className="p-3 rounded-lg border border-emerald-500/50 bg-emerald-950/30 flex items-center justify-between gap-2 shadow-sm">
-                                    <div className="flex flex-col">
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="text-base">🧪</span>
-                                            <span className="font-cinzel text-xs font-bold text-emerald-200">Potion of Healing</span>
-                                        </div>
-                                        <span className="text-[10px] text-emerald-300/80 mt-0.5">Heals 2d4 + 2 HP</span>
-                                    </div>
-
-                                    <Button
-                                        size="sm"
-                                        disabled={!hasAttacksLeft || currentIsIncapacitated || isAttacking || isOperating}
-                                        onClick={async () => {
-                                            if (onUseItem) {
-                                                setIsOperating(true);
-                                                try {
-                                                    await onUseItem('Potion of Healing', supplyTargetId || currentParticipant?.id);
-                                                    setOpenDrawer(null);
-                                                } finally {
-                                                    setIsOperating(false);
-                                                }
-                                            } else {
-                                                setHealAmount("7");
-                                                onApplyHealing();
-                                                setOpenDrawer(null);
-                                            }
-                                        }}
-                                        className="h-7 px-3 bg-emerald-700 hover:bg-emerald-600 text-white font-cinzel font-bold text-xs shadow-sm cursor-pointer"
-                                    >
-                                        {supplyTargetId && supplyTargetId !== currentParticipant?.id ? 'Administer' : 'Drink'}
-                                    </Button>
-                                </div>
-
-                                {/* Carried Inventory Potions & Scrolls */}
-                                {inventoryPotions
-                                    .filter((ci: any) => ci.item_details?.name?.toLowerCase() !== 'potion of healing' || ci.quantity > 1)
-                                    .map((ci: any) => (
-                                        <div key={ci.id} className="p-3 rounded-lg border border-blue-500/40 bg-blue-950/30 flex items-center justify-between gap-2 shadow-sm">
-                                            <div className="flex flex-col">
-                                                <div className="flex items-center gap-1.5">
-                                                    <span className="text-base">🧪</span>
-                                                    <span className="font-cinzel text-xs font-bold text-blue-200">{ci.item_details?.name}</span>
-                                                    <span className="text-[10px] text-blue-300 font-fira-sans">x{ci.quantity}</span>
-                                                </div>
+                                {inventoryPotions.map((ci: any) => {
+                                    const isForAlly = Boolean(supplyTargetId && supplyTargetId !== currentParticipant?.id);
+                                    return (
+                                        <div key={ci.id} className="p-3 rounded-lg border border-emerald-500/50 bg-emerald-950/30 flex items-center justify-between gap-2 shadow-sm">
+                                            <div className="flex flex-col min-w-0">
+                                                <span className="font-cinzel text-xs font-bold text-emerald-200">
+                                                    🧪 {ci.item_details.name}{" "}
+                                                    <span className="text-[10px] text-emerald-300 font-fira-sans">x{ci.quantity}</span>
+                                                </span>
+                                                <span className="text-[11px] text-emerald-300/80 mt-0.5">{ci.item_details.drink}</span>
                                             </div>
                                             <Button
                                                 size="sm"
-                                                disabled={!hasAttacksLeft || currentIsIncapacitated || isAttacking || isOperating}
+                                                aria-label={`${isForAlly ? "Give" : "Drink"} ${ci.item_details.name}`}
+                                                disabled={!onUseItem || currentParticipant?.bonus_action_used || currentParticipant?.is_gaseous || currentIsIncapacitated || isAttacking || isOperating}
                                                 onClick={async () => {
-                                                    if (onUseItem) {
-                                                        setIsOperating(true);
-                                                        try {
-                                                            await onUseItem(ci.item_details?.name, supplyTargetId || currentParticipant?.id);
-                                                            setOpenDrawer(null);
-                                                        } finally {
-                                                            setIsOperating(false);
-                                                        }
+                                                    if (!onUseItem) return;
+                                                    setIsOperating(true);
+                                                    try {
+                                                        await onUseItem(ci.item_details.name, supplyTargetId || currentParticipant?.id);
+                                                        setOpenDrawer(null);
+                                                    } finally {
+                                                        setIsOperating(false);
                                                     }
                                                 }}
-                                                className="h-7 px-2.5 bg-blue-800 hover:bg-blue-700 text-white font-cinzel font-bold text-xs cursor-pointer shadow-sm"
+                                                className="h-7 px-3 shrink-0 bg-emerald-700 hover:bg-emerald-600 text-white font-cinzel font-bold text-xs shadow-sm cursor-pointer"
                                             >
-                                                Use
+                                                {isForAlly ? "Give" : "Drink"}
                                             </Button>
                                         </div>
-                                    ))}
+                                    );
+                                })}
                             </div>
+                            <p className="text-[#d1cdb8]/70">
+                                {inventoryPotions.length === 0
+                                    ? "No potions that work in a fight. You can add some to this hero's inventory on the Items page."
+                                    : currentParticipant?.bonus_action_used
+                                        ? "You have already used your Bonus Action this turn."
+                                        : "Drinking a potion, or giving one to an ally within 5 feet, takes a Bonus Action and uses it up."}
+                            </p>
                         </div>
                     )}
 
@@ -3376,6 +3351,24 @@ export function ActionDock({
                         </button>
                     )}
 
+                    {currentParticipant?.is_gaseous && onEndGaseousForm && (
+                        <button
+                            type="button"
+                            disabled={currentParticipant.bonus_action_used || currentIsIncapacitated || isOperating}
+                            onClick={async () => {
+                                setIsOperating(true);
+                                try {
+                                    await onEndGaseousForm();
+                                } finally {
+                                    setIsOperating(false);
+                                }
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider cursor-pointer border bg-[#151722] border-slate-500 text-slate-200 hover:bg-[#20222e] disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                            🌫️ End mist form
+                        </button>
+                    )}
+
                     {/* 4. Consumables Pouch Button */}
                     {!isEnemyTurn && (
                         <button
@@ -3389,7 +3382,7 @@ export function ActionDock({
                         >
                             <span>🎒</span>
                             <span className="hidden sm:inline">Consumables</span>
-                            <span className="text-[10px] opacity-75">({inventoryPotions.length + 1}) ▾</span>
+                            <span className="text-[10px] opacity-75">({inventoryPotions.length}) ▾</span>
                         </button>
                     )}
 

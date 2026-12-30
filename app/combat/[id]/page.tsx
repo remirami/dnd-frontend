@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import { toast } from "sonner";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/lib/stores/authStore";
 import { combatApi } from "@/lib/api/combat";
@@ -922,6 +923,11 @@ export default function CombatPage() {
                 target_id: target,
                 item_name: itemName,
             });
+            if (!res.data.heal_amount) {
+                toast.success(res.data.message);
+                await loadSession();
+                return;
+            }
             const actualHealed = res.data.actual_healed ?? res.data.heal_amount;
             setDamagedParticipantIds(prev => new Set(prev).add(target));
             setTimeout(() => {
@@ -943,6 +949,17 @@ export default function CombatPage() {
         } catch (error: any) {
             console.error("Failed to use item:", error);
             alert(error.response?.data?.error || "Failed to use item.");
+        }
+    };
+
+    const handleEndGaseousForm = async () => {
+        const current = getCurrentParticipant();
+        if (!current) return;
+        try {
+            await combatApi.endGaseousForm(sessionId, current.id);
+            await loadSession();
+        } catch (error: any) {
+            toast.error(error.response?.data?.error || "Couldn't end the mist form.");
         }
     };
 
@@ -1942,6 +1959,7 @@ export default function CombatPage() {
                 onApplyHealing={handleApplyHealing}
                 allParticipants={participants}
                 onUseItem={handleUseItem}
+                onEndGaseousForm={handleEndGaseousForm}
                 onUseFeature={handleUseFeature}
                 onForceAiTurn={handleAiTurn}
                 onNextTurn={handleNextTurn}

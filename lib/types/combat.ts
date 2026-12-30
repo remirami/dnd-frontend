@@ -264,6 +264,8 @@ export interface CombatParticipant {
     current_hp: number;
     max_hp: number;
     temp_hp?: number;
+    /** A cloud of mist, from a Potion of Gaseous Form */
+    is_gaseous?: boolean;
     armor_class: number;
     is_player: boolean;
     is_active: boolean;
