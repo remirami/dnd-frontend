@@ -17,14 +17,28 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.25.1";
+export const CURRENT_VERSION = "v1.25.2";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.25.2",
+        date: "December 30, 2026",
+        title: "Clearer Feature Choices",
+        tag: "Latest",
+        summary: "Choosing options for a class feature works as you'd expect.",
+        items: [
+            {
+                id: "feature-choice-checkbox",
+                title: "Checkboxes and messages for feature choices",
+                description: "Clicking a checkbox now selects the option, and a message says whether your choices were saved.",
+                category: "fix",
+            },
+        ],
+    },
     {
         version: "v1.25.1",
         date: "December 30, 2026",
         title: "Monster Cards Everywhere",
-        tag: "Latest",
         summary: "Look up a monster before you add it to a fight.",
         items: [
             {
