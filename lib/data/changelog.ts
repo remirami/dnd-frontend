@@ -17,14 +17,34 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.25.2";
+export const CURRENT_VERSION = "v1.26.0";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.26.0",
+        date: "December 30, 2026",
+        title: "All the Gear and Treasure",
+        tag: "Latest",
+        summary: "Over 1,000 official SRD 5.2 items to add to your characters.",
+        items: [
+            {
+                id: "srd-items",
+                title: "Every SRD 5.2 item",
+                description: "Search your inventory for weapons, armor, gear, tools, potions, scrolls and magic items, such as a Longsword +1. Their bonuses to armor class, saves, attacks and damage work right away. Most other magic powers don't have an effect in fights yet.",
+                category: "feature",
+            },
+            {
+                id: "belt-slot",
+                title: "A place for belts",
+                description: "Belts, bracers, robes and other worn items no longer take up a hand.",
+                category: "fix",
+            },
+        ],
+    },
     {
         version: "v1.25.2",
         date: "December 30, 2026",
         title: "Clearer Feature Choices",
-        tag: "Latest",
         summary: "Choosing options for a class feature works as you'd expect.",
         items: [
             {

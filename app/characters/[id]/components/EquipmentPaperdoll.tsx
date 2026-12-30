@@ -25,7 +25,8 @@ const SLOT_DEFS: Record<string, SlotDef> = {
     gloves: { key: "gloves", label: "Gloves", icon: "🧤" },
     boots: { key: "boots", label: "Boots", icon: "👢" },
     cloak: { key: "cloak", label: "Cloak", icon: "🧥" },
-    eyes: { key: "eyes", label: "Eyes", icon: "👁️" }
+    eyes: { key: "eyes", label: "Eyes", icon: "👁️" },
+    belt: { key: "belt", label: "Belt", icon: "🎗️" }
 };
 
 // ─── Rarity colours ───────────────────────────────────────────────────────────
@@ -339,7 +340,7 @@ export function EquipmentPaperdoll({ characterItems, onUnequip }: Props) {
     });
 
     const item = (key: string) => equipped[key];
-    const equippedCount = Object.keys(equipped).length;
+    const equippedCount = Object.keys(equipped).filter(slot => slot in SLOT_DEFS).length;
     const totalSlots = Object.keys(SLOT_DEFS).length;
 
     return (
@@ -359,7 +360,7 @@ export function EquipmentPaperdoll({ characterItems, onUnequip }: Props) {
                 Col 1       Col 2    Col 3    Col 4    Col 5
                 Row 1: -          Cloak   Helmet   Amulet   -
                 Row 2: MainHand   Ring    Armor    Ring2    OffHand
-                Row 3: -          Gloves  Boots    -        -
+                Row 3: Belt       Gloves  Boots    Eyes     -
             */}
             {/* flex wrapper so the grid doesn't stretch full-width */}
             <div className="flex justify-center">
@@ -385,7 +386,7 @@ export function EquipmentPaperdoll({ characterItems, onUnequip }: Props) {
                     <EquipSlot slotKey="off_hand" item={item("off_hand")} onUnequip={onUnequip} />
 
                     {/* Row 3 */}
-                    <EmptyCell />
+                    <EquipSlot slotKey="belt" item={item("belt")} onUnequip={onUnequip} />
                     <EquipSlot slotKey="gloves" item={item("gloves")} onUnequip={onUnequip} />
                     <EquipSlot slotKey="boots" item={item("boots")} onUnequip={onUnequip} />
                     <EquipSlot slotKey="eyes" item={item("eyes")} onUnequip={onUnequip} />

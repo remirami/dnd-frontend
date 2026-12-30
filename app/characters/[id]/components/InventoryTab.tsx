@@ -412,7 +412,8 @@ export function InventoryTab({ character, onUpdate }: InventoryTabProps) {
                                 (i.equipment_slot === 'ring' || i.equipment_slot === 'ring_2' || i.equipment_slot === 'amulet' ||
                                     i.equipment_slot === 'boots' || i.equipment_slot === 'gloves' ||
                                     i.equipment_slot === 'helmet' || i.equipment_slot === 'cloak' ||
-                                    i.item_details.name?.toLowerCase().match(/\b(ring|amulet|necklace|pendant|boots|gloves|gauntlet|helmet|helm|crown|circlet|cloak|cape|mantle)\b/))
+                                    i.equipment_slot === 'belt' || i.equipment_slot === 'eyes' || i.equipment_slot === 'other' ||
+                                    i.item_details.name?.toLowerCase().match(/\b(ring|amulet|necklace|pendant|boots|gloves|gauntlets?|bracers|helmet|helm|crown|circlet|headband|hat|cloak|cape|mantle|robe|belt|goggles|eyes|slippers|periapt|brooch|ioun stone)\b/))
                             );
                             const other = character.character_items!.filter(i =>
                                 !weapons.includes(i) &&
