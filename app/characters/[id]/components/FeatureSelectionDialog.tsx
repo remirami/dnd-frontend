@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { AlertCircle, Sparkles } from "lucide-react";
 import { CharacterFeature, Character } from "@/lib/types/character";
 import { charactersApi } from "@/lib/api/characters";
-import { useToast } from "@/components/ui/use-toast";
+import { toast } from "sonner";
 
 interface FeatureSelectionDialogProps {
     character: Character;
@@ -32,7 +32,6 @@ export function FeatureSelectionDialog({
     onUpdate,
     excludedOptions = []
 }: FeatureSelectionDialogProps) {
-    const { toast } = useToast();
     const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
     const [loading, setLoading] = useState(false);
 
@@ -64,19 +63,12 @@ export function FeatureSelectionDialog({
                 selection: selectedOptions
             });
 
-            toast({
-                title: "Feature Updated",
-                description: `Successfully updated selections for ${feature.name}.`,
-            });
+            toast.success(`Saved your choices for ${feature.name}`);
             onUpdate();
             onOpenChange(false);
         } catch (error) {
             console.error("Failed to update feature:", error);
-            toast({
-                title: "Error",
-                description: "Failed to save selections. Please try again.",
-                variant: "destructive",
-            });
+            toast.error("Couldn't save your choices. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -139,12 +131,15 @@ export function FeatureSelectionDialog({
                                                 id={`opt-${option}`}
                                                 checked={isSelected}
                                                 onCheckedChange={() => !isDisabled && handleToggle(option)}
+                                                // The row reacts to clicks too, which would undo this one
+                                                onClick={(e) => e.stopPropagation()}
                                                 className="mt-0.5 border-[#c5a059]/60 data-[state=checked]:bg-[#c5a059] data-[state=checked]:text-[#0c0d12] data-[state=checked]:border-[#c5a059]"
                                                 disabled={isDisabled}
                                             />
                                             <div className="grid gap-1 leading-none">
                                                 <Label
                                                     htmlFor={`opt-${option}`}
+                                                    onClick={(e) => e.stopPropagation()}
                                                     className={`text-sm font-lora leading-none ${
                                                         isSelected ? 'text-[#e0bc75] font-semibold' : 'text-slate-200'
                                                     } ${isDisabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
