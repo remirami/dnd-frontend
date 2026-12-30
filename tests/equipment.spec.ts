@@ -32,5 +32,11 @@ test('a worn belt has its own slot', async ({ page }) => {
   // An item without a slot of its own, such as an Ioun Stone, isn't counted as one
   await expect(page.getByText('/ 12 slots filled')).toHaveText(/^1 \/ 12/);
   await expect(page.getByText('Belt', { exact: true })).toBeVisible();
+  // Pointing at an item's name shows what it does
+  await page.route('**/api/items/1/', (route) => route.fulfill({
+    json: { ...character.character_items[0].item_details, is_magical: true, in_fights: 'all', description: 'Your Strength changes.' },
+  }));
+  await page.getByRole('button', { name: 'Belt of Giant Strength (Fire)', exact: true }).hover();
+  await expect(page.getByRole('dialog', { name: 'About Belt of Giant Strength (Fire)' })).toContainText('Your Strength changes.');
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
 });

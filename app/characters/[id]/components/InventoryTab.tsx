@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,9 @@ import { Package, Backpack, Shield, Sword, FlaskConical, Sparkles, Zap, Swords }
 import { charactersApi } from "@/lib/api/characters";
 import { itemsApi } from "@/lib/api/items";
 import type { Character, CharacterItem } from "@/lib/types/character";
+import ItemCard from "@/components/items/ItemCard";
+import ItemHint from "@/components/items/ItemHint";
+import type { ItemDetails } from "@/lib/types/item";
 import { EquipmentPaperdoll } from "./EquipmentPaperdoll";
 import { WeaponMasteryBadge, canCharacterUseMastery } from "@/components/combat/WeaponMasteryBadge";
 
@@ -19,7 +23,7 @@ interface InventoryTabProps {
 
 // Helper function to get rarity colors
 const getRarityColors = (rarity: string) => {
-    const rarityLower = rarity?.toLowerCase() || 'common';
+    const rarityLower = rarity?.toLowerCase().replace('_', ' ') || 'common';
     const colors: Record<string, string> = {
         'common': 'text-[#d1cdb8] border-[#c5a059]/30 bg-[#181a21]',
         'uncommon': 'text-green-400 border-green-600/50 bg-green-950/30',
@@ -339,7 +343,10 @@ export function InventoryTab({ character, onUpdate }: InventoryTabProps) {
                 <Card className="bg-[#12141a] border border-[#c5a059]/30 rounded-sm shadow-md">
                     <CardHeader className="pb-3 border-b border-[#c5a059]/15">
                         <CardTitle className="font-cinzel-decorative text-base font-bold text-[#c5a059]">Add Item</CardTitle>
-                        <CardDescription className="font-lora text-xs text-[#d1cdb8]/70">Search for items to add to your inventory</CardDescription>
+                        <CardDescription className="font-lora text-xs text-[#d1cdb8]/70">
+                            Search for items to add to your inventory, or{" "}
+                            <Link href={`/items?character=${character.id}`} className="text-[#c5a059] underline underline-offset-2 hover:text-[#e0bc75]">browse all items</Link>
+                        </CardDescription>
                     </CardHeader>
                     <CardContent className="pt-3">
                         <div className="relative">
@@ -358,8 +365,8 @@ export function InventoryTab({ character, onUpdate }: InventoryTabProps) {
                                             onClick={() => handleAddItem(item)}
                                         >
                                             <div>
-                                                <div className="font-cinzel-decorative font-semibold text-white">{item.name}</div>
-                                                <div className="text-xs font-lora text-[#c5a059]/70">{item.category?.name} - {item.rarity_display}</div>
+                                                <div className="font-cinzel-decorative font-semibold text-white"><ItemHint id={item.id} name={item.name} inClickableRow /></div>
+                                                <div className="text-xs font-lora text-[#c5a059]/70">{item.category?.name}{item.is_magical ? ` - ${item.rarity_display}` : ""}</div>
                                             </div>
                                             {addingItemId === item.id ? (
                                                 <span className="text-xs font-fira-sans text-[#e0bc75]">Adding...</span>
@@ -448,10 +455,10 @@ export function InventoryTab({ character, onUpdate }: InventoryTabProps) {
                                                             </div>
                                                             <div>
                                                                 <div className="font-cinzel-decorative font-bold text-white flex items-center gap-2">
-                                                                    {item.item_details.name}
+                                                                    <ItemHint id={item.item_details.id} name={item.item_details.name} inClickableRow />
                                                                     {item.quantity > 1 && <Badge variant="secondary" className="px-1.5 h-5 text-[10px] bg-[#181a21] border border-[#c5a059]/30 text-[#c5a059] font-fira-sans">x{item.quantity}</Badge>}
                                                                     <Badge variant="outline" className={`px-2 py-0 h-5 text-[10px] font-cinzel-decorative uppercase tracking-wider ${getRarityColors(item.item_details.rarity)}`}>
-                                                                        {item.item_details.rarity}
+                                                                        {item.item_details.rarity?.replace('_', ' ')}
                                                                     </Badge>
                                                                     {item.is_equipped && (
                                                                         <Badge className="bg-[#c5a059] text-[#0c0d12] hover:bg-[#d6b16a] px-2 py-0 h-5 text-[10px] font-cinzel-decorative font-bold uppercase tracking-wider shadow-sm">
@@ -658,7 +665,7 @@ export function InventoryTab({ character, onUpdate }: InventoryTabProps) {
                                 <DialogTitle className="font-cinzel-decorative text-xl sm:text-2xl font-bold text-[#c5a059] flex items-center gap-2">
                                     {selectedItem.item_details.name}
                                     <Badge variant="outline" className={`px-2 py-0.5 text-xs font-cinzel-decorative uppercase tracking-wider ${getRarityColors(selectedItem.item_details.rarity)}`}>
-                                        {selectedItem.item_details.rarity}
+                                        {selectedItem.item_details.rarity?.replace('_', ' ')}
                                     </Badge>
                                     {selectedItem.is_equipped && (
                                         <Badge className="bg-[#c5a059] text-[#0c0d12] font-cinzel-decorative font-bold text-xs uppercase tracking-wider">
@@ -675,104 +682,22 @@ export function InventoryTab({ character, onUpdate }: InventoryTabProps) {
                             </DialogHeader>
 
                             <div className="space-y-4 mt-4">
-                                <div>
-                                    <h4 className="font-cinzel-decorative text-xs font-bold uppercase tracking-widest text-[#c5a059] mb-2">Description</h4>
-                                    <p className="font-lora text-[#d1cdb8] text-sm leading-relaxed">
-                                        {selectedItem.item_details.description || "No description available."}
-                                    </p>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-4 border-t border-[#c5a059]/20 pt-4">
-                                    <div>
-                                        <h4 className="font-cinzel-decorative text-xs font-bold uppercase tracking-widest text-[#c5a059] mb-2">Properties</h4>
-                                        <div className="space-y-1.5 text-sm font-lora">
-                                            <div className="flex justify-between">
-                                                <span className="text-[#d1cdb8]/70">Weight:</span>
-                                                <span className="font-fira-sans font-bold text-[#c5a059]">{selectedItem.item_details.weight} lb</span>
-                                            </div>
-                                            <div className="flex justify-between">
-                                                <span className="text-[#d1cdb8]/70">Value:</span>
-                                                <span className="font-fira-sans font-bold text-[#c5a059]">{selectedItem.item_details.cost || "—"}</span>
-                                            </div>
-                                            {(selectedItem.item_details.requires_attunement || selectedItem.item_details.attunement_required) && (
-                                                <div className="flex justify-between">
-                                                    <span className="text-[#d1cdb8]/70">Attunement:</span>
-                                                    <span className="font-fira-sans font-bold text-[#e0bc75]">Required</span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {(selectedItem.item_details.damage_dice || selectedItem.item_details.base_ac !== undefined || (selectedItem.item_details.bonus_to_ac ?? 0) > 0 || (selectedItem.item_details.bonus_to_hit ?? 0) > 0 || (selectedItem.item_details.bonus_to_saves ?? 0) > 0 || getStatOverrideBadge(selectedItem.item_details.name)) && (
-                                        <div>
-                                            <h4 className="font-cinzel-decorative text-xs font-bold uppercase tracking-widest text-[#c5a059] mb-2">Combat & Magical Properties</h4>
-                                            <div className="space-y-1.5 text-sm font-lora">
-                                                {selectedItem.item_details.damage_dice && (
-                                                    <>
-                                                        <div className="flex justify-between">
-                                                            <span className="text-[#d1cdb8]/70">Damage:</span>
-                                                            <span className="font-fira-sans font-bold text-red-300">{selectedItem.item_details.damage_dice} {selectedItem.item_details.damage_type}</span>
-                                                        </div>
-                                                        {selectedItem.item_details.two_handed_damage_dice && (
-                                                            <div className="flex justify-between">
-                                                                <span className="text-[#d1cdb8]/70">Two-Handed:</span>
-                                                                <span className="font-fira-sans font-bold text-red-300">{selectedItem.item_details.two_handed_damage_dice}</span>
-                                                            </div>
-                                                        )}
-                                                        <div className="pt-2">
-                                                            <span className="text-xs uppercase font-cinzel font-bold text-[#c5a059] block mb-1">
-                                                                Weapon Mastery (2024 Rules)
-                                                            </span>
-                                                            <WeaponMasteryBadge
-                                                                weaponName={selectedItem.item_details.name}
-                                                                property={selectedItem.item_details.mastery_property}
-                                                                canUse={canCharacterUseMastery(character)}
-                                                                size="md"
-                                                                showDescription={true}
-                                                            />
-                                                        </div>
-                                                    </>
-                                                )}
-                                                {selectedItem.item_details.base_ac !== undefined && (
-                                                    <>
-                                                        <div className="flex justify-between">
-                                                            <span className="text-[#d1cdb8]/70">Armor Class:</span>
-                                                            <span className="font-fira-sans font-bold text-[#c5a059]">AC {selectedItem.item_details.base_ac}</span>
-                                                        </div>
-                                                        {selectedItem.item_details.armor_type_display && (
-                                                            <div className="flex justify-between">
-                                                                <span className="text-[#d1cdb8]/70">Type:</span>
-                                                                <span className="font-lora text-white">{selectedItem.item_details.armor_type_display}</span>
-                                                            </div>
-                                                        )}
-                                                    </>
-                                                )}
-                                                {!!selectedItem.item_details.bonus_to_ac && selectedItem.item_details.bonus_to_ac > 0 && (
-                                                    <div className="flex justify-between">
-                                                        <span className="text-[#d1cdb8]/70">Magic AC Bonus:</span>
-                                                        <span className="font-fira-sans font-bold text-amber-300">+{selectedItem.item_details.bonus_to_ac} AC</span>
-                                                    </div>
-                                                )}
-                                                {!!selectedItem.item_details.bonus_to_hit && selectedItem.item_details.bonus_to_hit > 0 && (
-                                                    <div className="flex justify-between">
-                                                        <span className="text-[#d1cdb8]/70">Attack & Damage:</span>
-                                                        <span className="font-fira-sans font-bold text-amber-300">+{selectedItem.item_details.bonus_to_hit} to Attack & Damage</span>
-                                                    </div>
-                                                )}
-                                                {!!selectedItem.item_details.bonus_to_saves && selectedItem.item_details.bonus_to_saves > 0 && (
-                                                    <div className="flex justify-between">
-                                                        <span className="text-[#d1cdb8]/70">Saving Throws:</span>
-                                                        <span className="font-fira-sans font-bold text-cyan-300">+{selectedItem.item_details.bonus_to_saves} to All Saves</span>
-                                                    </div>
-                                                )}
-                                                {getStatOverrideBadge(selectedItem.item_details.name, selectedItem.item_details.description) && (
-                                                    <div className="flex justify-between">
-                                                        <span className="text-[#d1cdb8]/70">Ability Score Effect:</span>
-                                                        <span className="font-fira-sans font-bold text-purple-300">{getStatOverrideBadge(selectedItem.item_details.name, selectedItem.item_details.description)}</span>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
+                                <div className="max-h-[55vh] overflow-y-auto space-y-3 font-lora text-sm leading-relaxed pr-1">
+                                    <ItemCard item={selectedItem.item_details as unknown as ItemDetails} />
+                                    {getStatOverrideBadge(selectedItem.item_details.name, selectedItem.item_details.description) && (
+                                        <p>
+                                            <span className="text-[#d1cdb8]/70">Ability score effect: </span>
+                                            <span className="font-fira-sans font-bold text-purple-300">{getStatOverrideBadge(selectedItem.item_details.name, selectedItem.item_details.description)}</span>
+                                        </p>
+                                    )}
+                                    {selectedItem.item_details.damage_dice && (
+                                        <WeaponMasteryBadge
+                                            weaponName={selectedItem.item_details.name}
+                                            property={selectedItem.item_details.mastery_property}
+                                            canUse={canCharacterUseMastery(character)}
+                                            size="md"
+                                            showDescription={true}
+                                        />
                                     )}
                                 </div>
 
