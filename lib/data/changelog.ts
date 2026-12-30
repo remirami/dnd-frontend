@@ -17,14 +17,28 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.25.0";
+export const CURRENT_VERSION = "v1.25.1";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.25.1",
+        date: "December 30, 2026",
+        title: "Monster Cards Everywhere",
+        tag: "Latest",
+        summary: "Look up a monster before you add it to a fight.",
+        items: [
+            {
+                id: "monster-hint-search",
+                title: "Monster cards in the search and the roster",
+                description: "Point at or tap a monster in the search results or the encounter roster to see what it can do.",
+                category: "ui",
+            },
+        ],
+    },
     {
         version: "v1.25.0",
         date: "December 30, 2026",
         title: "Monsters at a Glance",
-        tag: "Latest",
         summary: "Point at or tap a monster in a suggestion or plan to see what it can do.",
         items: [
             {

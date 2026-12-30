@@ -102,10 +102,12 @@ function MonsterCard({ monster }: { monster: Enemy }) {
 interface MonsterHintProps {
     id: number;
     name: string;
+    /** In a row that does something itself on a click: a mouse click goes to the row, as hovering already shows the card */
+    inClickableRow?: boolean;
 }
 
 /** A monster's name that shows its main numbers: on hover with a mouse, and on a tap or key press. */
-export default function MonsterHint({ id, name }: MonsterHintProps) {
+export default function MonsterHint({ id, name, inClickableRow = false }: MonsterHintProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [isFullOpen, setIsFullOpen] = useState(false);
     const [monster, setMonster] = useState<Enemy | null>(null);
@@ -139,7 +141,13 @@ export default function MonsterHint({ id, name }: MonsterHintProps) {
                     type="button"
                     onPointerEnter={(e) => later(e, () => { byKeyboard.current = false; show(); })}
                     onPointerLeave={(e) => later(e, hide)}
-                    onClick={(e) => { e.preventDefault(); byKeyboard.current = e.detail === 0; show(); }}
+                    onClick={(e) => {
+                        e.preventDefault();
+                        if (inClickableRow && (e.nativeEvent as PointerEvent).pointerType === "mouse") return hide();
+                        e.stopPropagation();
+                        byKeyboard.current = e.detail === 0;
+                        show();
+                    }}
                     className="text-left underline decoration-dotted decoration-[#d1cdb8]/40 underline-offset-2 cursor-help hover:text-[#c5a059] focus-visible:text-[#c5a059]"
                 >
                     {name}
@@ -149,6 +157,8 @@ export default function MonsterHint({ id, name }: MonsterHintProps) {
                     collisionPadding={12}
                     aria-label={`About ${name}`}
                     onPointerEnter={() => clearTimeout(timer.current)}
+                    // React also passes clicks in here on to the row that the name is in
+                    onClick={(e) => e.stopPropagation()}
                     onPointerLeave={(e) => later(e, hide)}
                     // Only the keyboard needs the focus moved into the card
                     onOpenAutoFocus={(e) => { if (!byKeyboard.current) e.preventDefault(); }}
@@ -174,7 +184,12 @@ export default function MonsterHint({ id, name }: MonsterHintProps) {
                     )}
                 </PopoverContent>
             </Popover>
-            {isFullOpen && createPortal(<BestiaryStatblockModal enemy={monster} onClose={() => setIsFullOpen(false)} />, document.body)}
+            {isFullOpen && createPortal(
+                <div onClick={(e) => e.stopPropagation()}>
+                    <BestiaryStatblockModal enemy={monster} onClose={() => setIsFullOpen(false)} />
+                </div>,
+                document.body,
+            )}
         </>
     );
 }

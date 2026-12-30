@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ChevronDown, Search, Shuffle, Skull, X } from "lucide-react";
+import MonsterHint from "@/components/encounters/MonsterHint";
 import FantasyCard from "@/components/ui/FantasyCard";
 import { enemiesApi } from "@/lib/api/enemies";
 import type { Enemy } from "@/lib/types/enemy";
@@ -229,12 +230,12 @@ export default function MonsterPicker({ count, max, isTotalFull, maxTotal, onAdd
                                         >
                                             <div>
                                                 <div className="font-lora text-sm font-semibold text-[#d1cdb8] group-hover:text-[#c5a059] transition-colors">
-                                                    {enemy.name}
+                                                    <MonsterHint id={enemy.id} name={enemy.name} inClickableRow />
                                                 </div>
                                                 <div className="font-fira-sans text-xs text-[#d1cdb8]/40 mt-0.5 flex items-center gap-2">
                                                     <span className="text-[#c5a059]/60">CR {enemy.challenge_rating}</span>
                                                     <span className="text-[#d1cdb8]/25">·</span>
-                                                    <span className="capitalize">{enemy.type}</span>
+                                                    <span className="capitalize">{enemy.creature_type}</span>
                                                 </div>
                                             </div>
                                             <span className={`font-lora text-xs px-2.5 py-1 rounded border transition-all ${
