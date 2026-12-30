@@ -17,14 +17,34 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.26.0";
+export const CURRENT_VERSION = "v1.27.0";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.27.0",
+        date: "December 30, 2026",
+        title: "Browse the Treasury",
+        tag: "Latest",
+        summary: "A page with every item, and a card for each one.",
+        items: [
+            {
+                id: "items-page",
+                title: "Items page",
+                description: "Filter all items by type and rarity, read what they do, and add them to a character. An item with many versions, such as a Flame Tongue, is listed once.",
+                category: "feature",
+            },
+            {
+                id: "item-cards",
+                title: "Item cards",
+                description: "Point at an item in your inventory, or tap its name, to see its numbers and description. It also says whether its magic works in fights yet.",
+                category: "ui",
+            },
+        ],
+    },
     {
         version: "v1.26.0",
         date: "December 30, 2026",
         title: "All the Gear and Treasure",
-        tag: "Latest",
         summary: "Over 1,000 official SRD 5.2 items to add to your characters.",
         items: [
             {

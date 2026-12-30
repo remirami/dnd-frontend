@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { BestiaryStatblockModal } from "@/components/bestiary/BestiaryStatblockModal";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import HintPopover from "@/components/ui/HintPopover";
 import { enemiesApi } from "@/lib/api/enemies";
 import type { Enemy, EnemyAction } from "@/lib/types/enemy";
 import { resolveSizeDisplay } from "@/lib/utils";
@@ -108,82 +108,27 @@ interface MonsterHintProps {
 
 /** A monster's name that shows its main numbers: on hover with a mouse, and on a tap or key press. */
 export default function MonsterHint({ id, name, inClickableRow = false }: MonsterHintProps) {
-    const [isOpen, setIsOpen] = useState(false);
     const [isFullOpen, setIsFullOpen] = useState(false);
     const [monster, setMonster] = useState<Enemy | null>(null);
     const [failed, setFailed] = useState(false);
-    const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const byKeyboard = useRef(false);
-
-    useEffect(() => () => clearTimeout(timer.current), []);
-
-    const show = () => {
-        clearTimeout(timer.current);
-        setIsOpen(true);
-        setFailed(false);
-        loadMonster(id).then(setMonster, () => setFailed(true));
-    };
-    const hide = () => {
-        clearTimeout(timer.current);
-        setIsOpen(false);
-    };
-    // Wait a moment, so passing over a list opens nothing, and the mouse can move into the card
-    const later = (e: React.PointerEvent, action: () => void) => {
-        if (e.pointerType !== "mouse") return;
-        clearTimeout(timer.current);
-        timer.current = setTimeout(action, 200);
-    };
 
     return (
         <>
-            <Popover open={isOpen} onOpenChange={(open) => { if (!open) hide(); }}>
-                <PopoverTrigger
-                    type="button"
-                    onPointerEnter={(e) => later(e, () => { byKeyboard.current = false; show(); })}
-                    onPointerLeave={(e) => later(e, hide)}
-                    onClick={(e) => {
-                        e.preventDefault();
-                        if (inClickableRow && (e.nativeEvent as PointerEvent).pointerType === "mouse") return hide();
-                        e.stopPropagation();
-                        byKeyboard.current = e.detail === 0;
-                        show();
-                    }}
-                    className="text-left underline decoration-dotted decoration-[#d1cdb8]/40 underline-offset-2 cursor-help hover:text-[#c5a059] focus-visible:text-[#c5a059]"
-                >
-                    {name}
-                </PopoverTrigger>
-                <PopoverContent
-                    side="top"
-                    collisionPadding={12}
-                    aria-label={`About ${name}`}
-                    onPointerEnter={() => clearTimeout(timer.current)}
-                    // React also passes clicks in here on to the row that the name is in
-                    onClick={(e) => e.stopPropagation()}
-                    onPointerLeave={(e) => later(e, hide)}
-                    // Only the keyboard needs the focus moved into the card
-                    onOpenAutoFocus={(e) => { if (!byKeyboard.current) e.preventDefault(); }}
-                    onCloseAutoFocus={(e) => { if (!byKeyboard.current) e.preventDefault(); }}
-                    className="w-80 max-w-[calc(100vw-24px)] max-h-[min(28rem,var(--radix-popover-content-available-height))] flex flex-col gap-2 p-3 bg-[#10121a] border border-[#c5a059]/40 text-[#d1cdb8] font-lora text-xs leading-relaxed"
-                >
-                    <h3 className="font-cinzel text-sm font-bold text-[#c5a059]">{name}</h3>
-                    {monster ? (
-                        <>
-                            <div className="min-h-0 overflow-y-auto space-y-2"><MonsterCard monster={monster} /></div>
-                            <button
-                                type="button"
-                                onClick={() => { hide(); setIsFullOpen(true); }}
-                                className="shrink-0 w-full py-1.5 rounded border border-[#c5a059]/40 bg-[#c5a059]/10 text-[#c5a059] hover:bg-[#c5a059]/25 font-semibold cursor-pointer transition-colors"
-                            >
-                                Full stat block
-                            </button>
-                        </>
-                    ) : (
-                        <p role={failed ? "alert" : "status"} className="italic text-[#d1cdb8]/60">
-                            {failed ? "Couldn't load this monster. Try again in a moment." : "Loading..."}
-                        </p>
-                    )}
-                </PopoverContent>
-            </Popover>
+            <HintPopover
+                name={name}
+                inClickableRow={inClickableRow}
+                onShow={() => {
+                    setFailed(false);
+                    loadMonster(id).then(setMonster, () => setFailed(true));
+                }}
+                button={monster ? { label: "Full stat block", onClick: () => setIsFullOpen(true) } : undefined}
+            >
+                {monster ? <MonsterCard monster={monster} /> : (
+                    <p role={failed ? "alert" : "status"} className="italic text-[#d1cdb8]/60">
+                        {failed ? "Couldn't load this monster. Try again in a moment." : "Loading..."}
+                    </p>
+                )}
+            </HintPopover>
             {isFullOpen && createPortal(
                 <div onClick={(e) => e.stopPropagation()}>
                     <BestiaryStatblockModal enemy={monster} onClose={() => setIsFullOpen(false)} />

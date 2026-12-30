@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuthStore } from "@/lib/stores/authStore";
-import { User as UserIcon, LogOut, Sparkles, Plus, Home, Swords, Trophy, Users, BookOpen, ScrollText } from "lucide-react";
+import { User as UserIcon, LogOut, Sparkles, Plus, Home, Swords, Trophy, Users, BookOpen, ScrollText, Gem } from "lucide-react";
 
 const PAGES = [
   { href: "/characters", label: "Characters", Icon: Users },
@@ -12,6 +12,7 @@ const PAGES = [
   { href: "/planner", label: "Planner", Icon: ScrollText },
   { href: "/gauntlet", label: "The Gauntlet", Icon: Trophy },
   { href: "/bestiary", label: "Bestiary", Icon: BookOpen },
+  { href: "/items", label: "Items", Icon: Gem },
 ];
 
 interface NavbarProps {
