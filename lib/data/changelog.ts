@@ -17,14 +17,40 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.27.0";
+export const CURRENT_VERSION = "v1.28.0";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.28.0",
+        date: "December 30, 2026",
+        title: "Bottoms Up",
+        tag: "Latest",
+        summary: "Potions work in fights.",
+        items: [
+            {
+                id: "potions",
+                title: "Potions in fights",
+                description: "Drink the potions in your inventory during a fight, such as Speed, Giant Strength, Invisibility and Resistance, or give one to an ally next to you.",
+                category: "feature",
+            },
+            {
+                id: "potion-rules",
+                title: "SRD 5.2 potion rules",
+                description: "A potion now takes a Bonus Action instead of an action, and you need to own it. The free healing potion for everyone is gone.",
+                category: "combat",
+            },
+            {
+                id: "lasting-buffs",
+                title: "Haste, Invisibility and False Life",
+                description: "Haste now doubles your speed, Invisibility ends when you attack or cast a spell, and temporary hit points from spells absorb damage.",
+                category: "fix",
+            },
+        ],
+    },
     {
         version: "v1.27.0",
         date: "December 30, 2026",
         title: "Browse the Treasury",
-        tag: "Latest",
         summary: "A page with every item, and a card for each one.",
         items: [
             {

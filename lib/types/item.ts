@@ -14,6 +14,8 @@ export interface ItemDetails {
     attunement_by?: string;
     price?: string | null;
     in_fights?: WorksInFights;
+    /** What drinking it does in a fight, for potions that can be used there */
+    drink?: string | null;
     category?: { name: string } | null;
     properties?: { name: string }[];
     magic?: {

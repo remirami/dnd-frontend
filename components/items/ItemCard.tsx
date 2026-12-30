@@ -11,7 +11,8 @@ export const RARITIES: Record<string, { label: string; color: string }> = {
 };
 
 /** Says so when an item doesn't do all that its description says yet */
-export function FightNote({ works, isMagical = true }: { works?: WorksInFights; isMagical?: boolean }) {
+export function FightNote({ works, isMagical = true, drink }: { works?: WorksInFights; isMagical?: boolean; drink?: string | null }) {
+    if (drink) return <p><strong className="text-[#c5a059]">In a fight</strong> {drink}{works === "part" && ". The rest of its description has no effect yet."}</p>;
     if (works !== "none" && works !== "part") return null;
     return (
         <p className="px-2 py-1.5 rounded border border-amber-500/40 bg-amber-950/30 text-amber-200/90">
@@ -117,7 +118,7 @@ export default function ItemCard({ item }: { item: ItemDetails }) {
                     ))}
                 </dl>
             )}
-            <FightNote works={item.in_fights} isMagical={item.is_magical} />
+            <FightNote works={item.in_fights} isMagical={item.is_magical} drink={item.drink} />
             {item.description && <ItemText text={item.description} />}
         </>
     );
