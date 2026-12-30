@@ -963,6 +963,18 @@ export default function CombatPage() {
         }
     };
 
+    const handleItemPower = async (itemId: number, targetId?: number) => {
+        const current = getCurrentParticipant();
+        if (!current) return;
+        try {
+            const { data } = await combatApi.useItemPower(sessionId, current.id, itemId, targetId);
+            toast.success(data.message);
+            await loadSession();
+        } catch (error: any) {
+            toast.error(error.response?.data?.error || "Couldn't use that item.");
+        }
+    };
+
     const handleUseFeature = async (
         featureName: string,
         amount?: number,
@@ -1960,6 +1972,7 @@ export default function CombatPage() {
                 allParticipants={participants}
                 onUseItem={handleUseItem}
                 onEndGaseousForm={handleEndGaseousForm}
+                onItemPower={handleItemPower}
                 onUseFeature={handleUseFeature}
                 onForceAiTurn={handleAiTurn}
                 onNextTurn={handleNextTurn}

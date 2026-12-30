@@ -215,6 +215,17 @@ export function InventoryTab({ character, onUpdate }: InventoryTabProps) {
         }
     };
 
+    const handleChooseType = async (item: CharacterItem, damageType: string) => {
+        try {
+            const { data } = await charactersApi.chooseItemType(character.id, item.id, damageType);
+            setSelectedItem({ ...item, chosen_type: damageType });
+            onUpdate();
+            toast.success(data.message);
+        } catch (error: any) {
+            toast.error(error.response?.data?.error || "Couldn't change the damage type");
+        }
+    };
+
     const attunedCount = character.character_items?.filter(i => i.is_attuned).length ?? 0;
 
     // Carrying capacity and encumbrance calculations based on STR (5e Rules)
@@ -470,6 +481,11 @@ export function InventoryTab({ character, onUpdate }: InventoryTabProps) {
                                                                             ⚡ Attuned
                                                                         </Badge>
                                                                     )}
+                                                                    {!!item.item_details.type_choices?.length && (
+                                                                        <Badge variant="outline" className={`px-2 py-0 h-5 text-[10px] font-fira-sans ${item.chosen_type ? "border-sky-500/50 text-sky-300" : "border-amber-500/50 text-amber-300"}`}>
+                                                                            {item.chosen_type ? `Resists ${item.chosen_type}` : "Choose a damage type"}
+                                                                        </Badge>
+                                                                    )}
                                                                     {item.item_details.requires_attunement && !item.is_attuned && (
                                                                         <Badge variant="outline" className="border-[#c5a059]/30 text-[#c5a059]/70 px-2 py-0 h-5 text-[10px] font-lora italic uppercase tracking-wider">
                                                                             Attunement
@@ -683,6 +699,19 @@ export function InventoryTab({ character, onUpdate }: InventoryTabProps) {
 
                             <div className="space-y-4 mt-4">
                                 <div className="max-h-[55vh] overflow-y-auto space-y-3 font-lora text-sm leading-relaxed pr-1">
+                                    {!!selectedItem.item_details.type_choices?.length && (
+                                        <label className="flex flex-wrap items-center gap-2 p-2 rounded-sm border border-[#c5a059]/30 bg-[#181a21]">
+                                            <span className="text-[#c5a059]">Protects against</span>
+                                            <select
+                                                value={selectedItem.chosen_type ?? ""}
+                                                onChange={(e) => handleChooseType(selectedItem, e.target.value)}
+                                                className="bg-[#0c0d12] border border-[#c5a059]/40 rounded-sm px-2 py-1 capitalize"
+                                            >
+                                                <option value="" disabled>Choose a damage type</option>
+                                                {selectedItem.item_details.type_choices.map((type) => <option key={type} value={type}>{type}</option>)}
+                                            </select>
+                                        </label>
+                                    )}
                                     <ItemCard item={selectedItem.item_details as unknown as ItemDetails} />
                                     {getStatOverrideBadge(selectedItem.item_details.name, selectedItem.item_details.description) && (
                                         <p>

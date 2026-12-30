@@ -16,6 +16,10 @@ export interface ItemDetails {
     in_fights?: WorksInFights;
     /** What drinking it does in a fight, for potions that can be used there */
     drink?: string | null;
+    /** What a magic weapon, armor or ring does in a fight while it's equipped */
+    power?: string | null;
+    /** The damage types that its owner can choose from */
+    type_choices?: string[];
     category?: { name: string } | null;
     properties?: { name: string }[];
     magic?: {

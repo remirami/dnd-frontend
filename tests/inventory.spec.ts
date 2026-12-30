@@ -199,5 +199,31 @@ test.describe('Inventory, Equipment & Carrying Capacity', () => {
     // Dropdown results should appear
     await expect(page.locator('text=Dagger').first()).toBeVisible();
   });
-});
 
+  test('the owner chooses what a ring of resistance protects against', async ({ page }) => {
+    const ring = {
+      id: 9, item: 9, quantity: 1, is_equipped: true, is_attuned: false, equipment_slot: 'ring', chosen_type: '',
+      item_details: {
+        id: 9, name: 'Ring of Resistance', item_type: 'ring', weight: 0, rarity: 'rare', is_magical: true, properties: [],
+        description: 'You have Resistance to one damage type.', power: 'Resist the damage type you choose', in_fights: 'all',
+        type_choices: ['cold', 'fire']
+      }
+    };
+    await page.route('**/api/characters/1/', (route) =>
+      route.fulfill({ json: { ...mockFighter, character_items: [ring] } }));
+    await page.route('**/api/characters/1/choose_item_type/', async (route) => {
+      expect(route.request().postDataJSON()).toEqual({ character_item_id: 9, damage_type: 'fire' });
+      ring.chosen_type = 'fire';
+      await route.fulfill({ json: { message: 'Ring of Resistance now protects against fire', chosen_type: 'fire' } });
+    });
+    await page.goto('/characters/1');
+    await page.locator('button, [role="tab"]').filter({ hasText: /Inventory/i }).first().click();
+    await page.getByText('Choose a damage type').click();
+    await expect(page.getByText('Resist the damage type you choose')).toBeVisible();
+    await page.getByLabel('Protects against').selectOption('fire');
+    await expect(page.getByText('now protects against fire')).toBeVisible();
+    await expect(page.getByLabel('Protects against')).toHaveValue('fire');
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('Resists fire')).toBeVisible();
+  });
+});

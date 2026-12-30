@@ -118,7 +118,7 @@ export default function ItemCard({ item }: { item: ItemDetails }) {
                     ))}
                 </dl>
             )}
-            <FightNote works={item.in_fights} isMagical={item.is_magical} drink={item.drink} />
+            <FightNote works={item.in_fights} isMagical={item.is_magical} drink={item.drink ?? item.power} />
             {item.description && <ItemText text={item.description} />}
         </>
     );

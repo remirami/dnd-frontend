@@ -17,14 +17,40 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.28.0";
+export const CURRENT_VERSION = "v1.29.0";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.29.0",
+        date: "December 30, 2026",
+        title: "Blades of Legend",
+        tag: "Latest",
+        summary: "Magic weapons, armor and shields use their special powers in fights.",
+        items: [
+            {
+                id: "magic-weapons",
+                title: "Special weapons",
+                description: "Weapons such as Flame Tongue, Frost Brand, Holy Avenger, Dragon Slayer and Vorpal Sword now do what their description says. Light a Flame Tongue or swear an Oathbow's enemy with a button in the fight.",
+                category: "combat",
+            },
+            {
+                id: "magic-armor",
+                title: "Special armor and shields",
+                description: "Adamantine Armor stops critical hits, a Spellguard Shield helps against spells, and more.",
+                category: "combat",
+            },
+            {
+                id: "damage-type-choice",
+                title: "Choose what your armor resists",
+                description: "Open Armor of Resistance, Dragon Scale Mail or a Ring of Resistance in your inventory to choose its damage type.",
+                category: "character",
+            },
+        ],
+    },
     {
         version: "v1.28.0",
         date: "December 30, 2026",
         title: "Bottoms Up",
-        tag: "Latest",
         summary: "Potions work in fights.",
         items: [
             {

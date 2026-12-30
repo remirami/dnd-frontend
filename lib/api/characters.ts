@@ -41,6 +41,9 @@ export const charactersApi = {
         apiClient.post(`/characters/${id}/attune_item/`, { character_item_id: characterItemId }),
     unattuneItem: (id: number, characterItemId: number) =>
         apiClient.post(`/characters/${id}/unattune_item/`, { character_item_id: characterItemId }),
+    /** Which damage type an item such as Armor of Resistance protects against */
+    chooseItemType: (id: number, characterItemId: number, damageType: string) =>
+        apiClient.post(`/characters/${id}/choose_item_type/`, { character_item_id: characterItemId, damage_type: damageType }),
     updateStats: (id: number, stats: { strength: number; dexterity: number; constitution: number; intelligence: number; wisdom: number; charisma: number }) =>
         apiClient.post(`/characters/${id}/update_stats/`, stats),
 
