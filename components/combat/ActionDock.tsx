@@ -525,14 +525,8 @@ export function ActionDock({
     ) || [];
 
     const inventoryPotions = (charData?.character_items || []).filter((ci: any) =>
-        ci.quantity > 0 && (
-            ci.item_details?.name?.toLowerCase().includes('potion') ||
-            ci.item_details?.name?.toLowerCase().includes('scroll') ||
-            ci.item_details?.name?.toLowerCase().includes('elixir') ||
-            ci.item_details?.category === 'Consumable' ||
-            ci.item_details?.category?.name === 'Consumable' ||
-            ci.item_details?.consumable_type_display
-        )
+        // Other potions, scrolls and supplies can't be used in a fight yet
+        ci.quantity > 0 && /potion.*healing|healing.*potion/i.test(ci.item_details?.name ?? '')
     );
 
     const targetParticipant = allParticipants?.find(p => p.id === parseInt(targetId));
@@ -2500,7 +2494,7 @@ export function ActionDock({
 
                                 {/* Carried Inventory Potions & Scrolls */}
                                 {inventoryPotions
-                                    .filter((ci: any) => !ci.item_details?.name?.toLowerCase().includes('potion of healing') || ci.quantity > 1)
+                                    .filter((ci: any) => ci.item_details?.name?.toLowerCase() !== 'potion of healing' || ci.quantity > 1)
                                     .map((ci: any) => (
                                         <div key={ci.id} className="p-3 rounded-lg border border-blue-500/40 bg-blue-950/30 flex items-center justify-between gap-2 shadow-sm">
                                             <div className="flex flex-col">
