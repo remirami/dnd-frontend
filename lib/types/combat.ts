@@ -411,6 +411,8 @@ export interface CombatParticipant {
     } | null;
 
     // Enemy stat block (only present for enemy participants)
+    /** The monster in the bestiary */
+    enemy_id?: number;
     enemy_stats?: EnemyStatBlock;
     enemy_attacks?: EnemyAttackInfo[];
     enemy_abilities?: EnemyAbilityInfo[];

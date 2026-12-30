@@ -9,6 +9,7 @@ import FantasyCard from "@/components/ui/FantasyCard";
 import Navbar from "@/components/layout/Navbar";
 import EncounterCalculator from "@/components/encounters/EncounterCalculator";
 import DifficultyMeter from "@/components/encounters/DifficultyMeter";
+import MonsterHint from "@/components/encounters/MonsterHint";
 import MonsterPicker from "@/components/encounters/MonsterPicker";
 import { Swords, Users, X, Play, Trash2, Check, AlertTriangle } from "lucide-react";
 import type { Character } from "@/lib/types/character";
@@ -418,6 +419,7 @@ export default function CombatSetupPage() {
                 id: -Date.now(),
                 combat_session: sessionId,
                 participant_type: 'enemy',
+                enemy_id: enemyId,
                 name: resolvedEnemy.name,
                 initiative: 0,
                 current_hp: resolvedEnemy.hit_points || 10,
@@ -804,7 +806,7 @@ export default function CombatSetupPage() {
                                                     <div className="w-1 h-10 bg-[#a63a3a]/60 rounded-full shrink-0" />
                                                     <div className="flex-1 min-w-0">
                                                         <div className="font-lora text-sm font-semibold text-[#d1cdb8] truncate">
-                                                            {participant.name}
+                                                            {participant.enemy_id ? <MonsterHint id={participant.enemy_id} name={participant.name} /> : participant.name}
                                                         </div>
                                                         <div className="font-fira-sans text-xs text-[#d1cdb8]/45 mt-0.5">
                                                             HP: {participant.current_hp}/{participant.max_hp} · AC: {participant.armor_class}

@@ -188,4 +188,30 @@ test.describe('Encounter planner', () => {
     await expect(card).toHaveCount(0);
     expect(requests).toBe(2);
   });
+
+  test('shows a monster in the search, where a mouse click still adds it', async ({ page }) => {
+    await page.route('**/api/enemies/9/', (route) => route.fulfill({ json: {
+      id: 9, name: 'Zombie', size: 'M', size_display: 'Medium', creature_type: 'undead', alignment: 'NE', challenge_rating: '1/4', hp: 15, ac: 8, actions: [],
+    } }));
+    await page.getByPlaceholder(/Search monsters/).fill('zom');
+    const name = page.getByRole('button', { name: 'Zombie', exact: true }).first();
+    const card = page.getByRole('dialog', { name: 'About Zombie' });
+    await expect(page.getByText('undead', { exact: true })).toBeVisible();
+    const planned = page.getByLabel('Monsters in this plan').getByRole('listitem');
+
+    await name.hover();
+    await expect(card).toContainText('AC 8 · HP 15');
+    // Nothing in the card or the stat block adds the monster
+    await card.getByRole('button', { name: 'Full stat block' }).click();
+    await page.getByRole('button', { name: 'Close Statblock' }).click();
+    await name.focus();
+    await page.keyboard.press('Enter');
+    await expect(card).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(planned).toHaveCount(0);
+
+    await name.click();
+    await expect(planned).toHaveCount(1);
+    await expect(card).toHaveCount(0);
+  });
 });
