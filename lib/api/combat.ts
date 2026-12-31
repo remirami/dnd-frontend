@@ -136,6 +136,12 @@ export const combatApi = {
     endGaseousForm: (sessionId: number, participantId: number) =>
         apiClient.post<{ message: string }>(`/combat/sessions/${sessionId}/end_gaseous_form/`, { participant_id: participantId }),
 
+    // The power of an equipped magic item, such as lighting a Flame Tongue
+    useItemPower: (sessionId: number, participantId: number, itemId: number, targetId?: number) =>
+        apiClient.post<{ message: string }>(`/combat/sessions/${sessionId}/use_item_power/`, {
+            participant_id: participantId, item_id: itemId, target_id: targetId,
+        }),
+
     // Drink a potion, or give it to an ally: a Bonus Action
     useItem: (sessionId: number, data: {
         participant_id: number;

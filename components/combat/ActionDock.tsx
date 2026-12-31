@@ -54,6 +54,7 @@ interface ActionDockProps {
     allParticipants?: CombatParticipant[];
     onUseItem?: (itemName: string, targetId?: number) => Promise<void>;
     onEndGaseousForm?: () => Promise<void>;
+    onItemPower?: (itemId: number, targetId?: number) => Promise<void>;
     onUseFeature?: (featureName: string, amount?: number, targetId?: number, curePoison?: boolean, extraData?: Record<string, any>) => Promise<void>;
     onForceAiTurn?: () => void;
     onNextTurn?: () => void;
@@ -265,6 +266,7 @@ export function ActionDock({
     allParticipants = [],
     onUseItem,
     onEndGaseousForm,
+    onItemPower,
     onUseFeature,
     onForceAiTurn,
     onNextTurn,
@@ -3368,6 +3370,38 @@ export function ActionDock({
                             🌫️ End mist form
                         </button>
                     )}
+
+                    {/* Powers of magic items in hand, such as the flames of a Flame Tongue */}
+                    {!isEnemyTurn && onItemPower && currentParticipant?.item_powers?.map((power) => {
+                        const target = power.needs_target && selectedTarget?.participant_type === 'enemy' ? selectedTarget : null;
+                        return (
+                            <button
+                                key={power.item_id}
+                                type="button"
+                                disabled={
+                                    (power.bonus_action && currentParticipant.bonus_action_used)
+                                    || (power.needs_target && !target)
+                                    || currentIsIncapacitated || isOperating
+                                }
+                                title={`${power.item}: ${power.description}${power.bonus_action ? ' (Bonus Action)' : ''}${power.needs_target && !target ? '. Select an enemy first' : ''}`}
+                                onClick={async () => {
+                                    setIsOperating(true);
+                                    try {
+                                        await onItemPower(power.item_id, target?.id);
+                                    } finally {
+                                        setIsOperating(false);
+                                    }
+                                }}
+                                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider cursor-pointer border transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+                                    power.active
+                                        ? 'bg-orange-700/70 border-orange-400 text-white'
+                                        : 'bg-[#151722] border-orange-500/50 text-orange-200 hover:bg-[#2a1d14]'
+                                }`}
+                            >
+                                ✨ {power.label}
+                            </button>
+                        );
+                    })}
 
                     {/* 4. Consumables Pouch Button */}
                     {!isEnemyTurn && (

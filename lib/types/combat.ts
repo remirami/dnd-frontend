@@ -266,6 +266,16 @@ export interface CombatParticipant {
     temp_hp?: number;
     /** A cloud of mist, from a Potion of Gaseous Form */
     is_gaseous?: boolean;
+    /** Powers of equipped magic items that have a button */
+    item_powers?: Array<{
+        item_id: number;
+        item: string;
+        label: string;
+        description: string;
+        active: boolean;
+        bonus_action: boolean;
+        needs_target: boolean;
+    }>;
     armor_class: number;
     is_player: boolean;
     is_active: boolean;

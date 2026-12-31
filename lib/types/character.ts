@@ -195,7 +195,10 @@ export interface CharacterItem {
         charges?: number;
         charges_per_day?: number;
         spell_effect?: string;
+        type_choices?: string[];
     };
+    /** The damage type that it protects against, for items with `type_choices` */
+    chosen_type?: string;
     quantity: number;
     is_equipped: boolean;
     is_attuned: boolean;
