@@ -17,14 +17,40 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.29.0";
+export const CURRENT_VERSION = "v1.30.0";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.30.0",
+        date: "December 31, 2026",
+        title: "Wands at the Ready",
+        tag: "Latest",
+        summary: "Wands and staffs cast their spells in fights, using charges.",
+        items: [
+            {
+                id: "item-spells",
+                title: "Spells from wands and staffs",
+                description: "Equip a Wand of Fireballs, a Staff of Healing or another magic item, and cast its spells from your spellbook in a fight. They use charges in place of spell slots, and you don't need to know the spell.",
+                category: "combat",
+            },
+            {
+                id: "item-powers",
+                title: "Powers with charges",
+                description: "The Wand of Paralysis, Staff of Striking, Staff of Thunder and Lightning, Dagger of Venom and Mace of Terror have buttons for their powers.",
+                category: "combat",
+            },
+            {
+                id: "charges",
+                title: "Charges come back",
+                description: "Items regain charges after a long rest and after a fight. Be careful with the last one: some items can be destroyed by it.",
+                category: "character",
+            },
+        ],
+    },
     {
         version: "v1.29.0",
         date: "December 30, 2026",
         title: "Blades of Legend",
-        tag: "Latest",
         summary: "Magic weapons, armor and shields use their special powers in fights.",
         items: [
             {

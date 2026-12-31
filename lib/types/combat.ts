@@ -166,8 +166,33 @@ export interface CharacterSpellDetails {
     }>;
 }
 
+/** A spell that a wand, staff or other magic item casts */
+export interface ItemSpell {
+    item_id: number;
+    item: string;
+    charges: number;
+    max_charges: number;
+    /** It can be destroyed when its last charge is spent */
+    can_break: boolean;
+    name: string;
+    level: number;
+    /** The charges that it takes at each level */
+    costs: Record<number, number>;
+    once_a_day: boolean;
+    /** It was cast today, and works once a day */
+    used: boolean;
+    save_dc: number;
+    /** The item's own bonus, if it doesn't use the caster's */
+    attack_bonus: number | null;
+    /** The size of the area, if it isn't that of the spell */
+    area_size: number | null;
+    spell_details: CharacterSpellDetails | null;
+}
+
 export interface CharacterSpell {
     id: number;
+    /** Set for a spell that's cast from an item */
+    from_item?: ItemSpell;
     character: number;
     spell?: number | null;
     name: string;
@@ -270,12 +295,21 @@ export interface CombatParticipant {
     item_powers?: Array<{
         item_id: number;
         item: string;
+        /** Which power of the item it is */
+        key?: string;
+        action?: "action" | "bonus action" | null;
+        charges?: number | null;
+        max_charges?: number | null;
         label: string;
         description: string;
         active: boolean;
         bonus_action: boolean;
         needs_target: boolean;
     }>;
+    /** Spells of the wands and staffs in hand */
+    item_spells?: ItemSpell[];
+    /** What the wands and staffs in hand add to spell attacks */
+    spell_attack_item_bonus?: number;
     armor_class: number;
     is_player: boolean;
     is_active: boolean;

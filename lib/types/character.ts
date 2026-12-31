@@ -199,6 +199,8 @@ export interface CharacterItem {
     };
     /** The damage type that it protects against, for items with `type_choices` */
     chosen_type?: string;
+    /** For wands and other items with charges */
+    charges_left?: number | null;
     quantity: number;
     is_equipped: boolean;
     is_attuned: boolean;

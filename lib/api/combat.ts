@@ -74,6 +74,8 @@ export const combatApi = {
     // Cast a spell
     castSpell: (sessionId: number, data: {
         caster_id: number;
+        /** The wand or other item that it's cast from */
+        item_id?: number;
         target_id?: number | null;
         target_ids?: number[];
         /** The middle of the aimed area, in feet */
@@ -137,9 +139,9 @@ export const combatApi = {
         apiClient.post<{ message: string }>(`/combat/sessions/${sessionId}/end_gaseous_form/`, { participant_id: participantId }),
 
     // The power of an equipped magic item, such as lighting a Flame Tongue
-    useItemPower: (sessionId: number, participantId: number, itemId: number, targetId?: number) =>
+    useItemPower: (sessionId: number, participantId: number, itemId: number, targetId?: number, power?: string) =>
         apiClient.post<{ message: string }>(`/combat/sessions/${sessionId}/use_item_power/`, {
-            participant_id: participantId, item_id: itemId, target_id: targetId,
+            participant_id: participantId, item_id: itemId, target_id: targetId, power,
         }),
 
     // Drink a potion, or give it to an ally: a Bonus Action
