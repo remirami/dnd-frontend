@@ -681,6 +681,7 @@ export default function CombatPage() {
         chosenDamageType?: string;
         spellChoice?: string;
         overchannel?: boolean;
+        itemId?: number;
     }) => {
         const current = getCurrentParticipant();
         if (!current) return;
@@ -712,6 +713,7 @@ export default function CombatPage() {
         try {
             const res = await combatApi.castSpell(sessionId, {
                 caster_id: data.casterId,
+                item_id: data.itemId,
                 target_id: data.targetId,
                 target_ids: data.targetIds,
                 area_x: data.areaX,
@@ -963,11 +965,11 @@ export default function CombatPage() {
         }
     };
 
-    const handleItemPower = async (itemId: number, targetId?: number) => {
+    const handleItemPower = async (itemId: number, targetId?: number, power?: string) => {
         const current = getCurrentParticipant();
         if (!current) return;
         try {
-            const { data } = await combatApi.useItemPower(sessionId, current.id, itemId, targetId);
+            const { data } = await combatApi.useItemPower(sessionId, current.id, itemId, targetId, power);
             toast.success(data.message);
             await loadSession();
         } catch (error: any) {
@@ -1423,6 +1425,7 @@ export default function CombatPage() {
             chosenDamageType: config.chosenDamageType,
             spellChoice: data.spellChoice,
             overchannel: config.overchannel,
+            itemId: config.spell?.from_item?.item_id,
         });
     };
 

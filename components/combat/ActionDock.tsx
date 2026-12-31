@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
+import ItemSpells from "@/components/combat/ItemSpells";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { CombatParticipant, CharacterSpell, AoETargetingConfig } from "@/lib/types/combat";
@@ -54,7 +55,7 @@ interface ActionDockProps {
     allParticipants?: CombatParticipant[];
     onUseItem?: (itemName: string, targetId?: number) => Promise<void>;
     onEndGaseousForm?: () => Promise<void>;
-    onItemPower?: (itemId: number, targetId?: number) => Promise<void>;
+    onItemPower?: (itemId: number, targetId?: number, power?: string) => Promise<void>;
     onUseFeature?: (featureName: string, amount?: number, targetId?: number, curePoison?: boolean, extraData?: Record<string, any>) => Promise<void>;
     onForceAiTurn?: () => void;
     onNextTurn?: () => void;
@@ -556,6 +557,7 @@ export function ActionDock({
     const allSpellsList = Array.from(characterSpells.values()).flat();
     const combatSpellCount = allSpellsList.filter((s) => isCombatSpell(s)).length;
     const totalSpellCount = allSpellsList.length;
+    const itemSpellCount = currentParticipant?.item_spells?.length ?? 0;
     const isGauntlet = !!gauntletRunId;
     const activeSpellFilter = isGauntlet ? 'combat' : spellFilterMode;
 
@@ -952,7 +954,18 @@ export function ActionDock({
                     {/* 2. SPELLBOOK DRAWER (Organized by Spell Level) */}
                     {openDrawer === 'spells' && !isEnemyTurn && (
                         <div className="space-y-4">
-                            {characterSpells.size === 0 ? (
+                            {currentParticipant && onSelectSpell && (
+                                <ItemSpells
+                                    caster={currentParticipant}
+                                    disabled={currentIsIncapacitated || isAttacking}
+                                    canAct={hasAttacksLeft}
+                                    onChoose={(spell) => {
+                                        onSelectSpell(spell);
+                                        setOpenDrawer(null);
+                                    }}
+                                />
+                            )}
+                            {characterSpells.size === 0 ? itemSpellCount === 0 && (
                                 <p className="text-xs text-[#d1cdb8]/50 italic py-4 text-center font-lora">No prepared spells in spellbook.</p>
                             ) : (
                                 Array.from(characterSpells.entries())
@@ -3296,7 +3309,7 @@ export function ActionDock({
                     </button>
 
                     {/* 2. Spellbook Button */}
-                    {!isEnemyTurn && characterSpells.size > 0 && (
+                    {!isEnemyTurn && (characterSpells.size > 0 || itemSpellCount > 0) && (
                         <button
                             type="button"
                             onClick={() => toggleDrawer('spells')}
@@ -3308,7 +3321,7 @@ export function ActionDock({
                         >
                             <span>📖</span>
                             <span>Spellbook</span>
-                            <span className="text-[10px] opacity-75">({isGauntlet ? combatSpellCount : `${combatSpellCount}/${totalSpellCount}`}) ▾</span>
+                            <span className="text-[10px] opacity-75">({isGauntlet ? combatSpellCount + itemSpellCount : `${combatSpellCount + itemSpellCount}/${totalSpellCount + itemSpellCount}`}) ▾</span>
                         </button>
                     )}
 
@@ -3376,18 +3389,19 @@ export function ActionDock({
                         const target = power.needs_target && selectedTarget?.participant_type === 'enemy' ? selectedTarget : null;
                         return (
                             <button
-                                key={power.item_id}
+                                key={`${power.item_id}-${power.key}`}
                                 type="button"
                                 disabled={
                                     (power.bonus_action && currentParticipant.bonus_action_used)
+                                    || (power.action === 'action' && !hasAttacksLeft)
                                     || (power.needs_target && !target)
                                     || currentIsIncapacitated || isOperating
                                 }
-                                title={`${power.item}: ${power.description}${power.bonus_action ? ' (Bonus Action)' : ''}${power.needs_target && !target ? '. Select an enemy first' : ''}`}
+                                title={`${power.item}: ${power.description}${power.bonus_action ? ' (Bonus Action)' : power.action === 'action' ? ' (Action)' : ''}${power.max_charges ? `. ${power.charges} of ${power.max_charges} charges left` : ''}${power.needs_target && !target ? '. Select an enemy first' : ''}`}
                                 onClick={async () => {
                                     setIsOperating(true);
                                     try {
-                                        await onItemPower(power.item_id, target?.id);
+                                        await onItemPower(power.item_id, target?.id, power.key);
                                     } finally {
                                         setIsOperating(false);
                                     }
@@ -3398,7 +3412,7 @@ export function ActionDock({
                                         : 'bg-[#151722] border-orange-500/50 text-orange-200 hover:bg-[#2a1d14]'
                                 }`}
                             >
-                                ✨ {power.label}
+                                ✨ {power.label}{!!power.max_charges && <span className="ml-1 text-[10px] opacity-75">{power.charges}/{power.max_charges}</span>}
                             </button>
                         );
                     })}

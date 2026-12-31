@@ -481,6 +481,11 @@ export function InventoryTab({ character, onUpdate }: InventoryTabProps) {
                                                                             ⚡ Attuned
                                                                         </Badge>
                                                                     )}
+                                                                    {item.charges_left != null && (
+                                                                        <Badge variant="outline" className="px-2 py-0 h-5 text-[10px] font-fira-sans border-orange-500/50 text-orange-300">
+                                                                            {item.charges_left} charge{item.charges_left === 1 ? "" : "s"} left
+                                                                        </Badge>
+                                                                    )}
                                                                     {!!item.item_details.type_choices?.length && (
                                                                         <Badge variant="outline" className={`px-2 py-0 h-5 text-[10px] font-fira-sans ${item.chosen_type ? "border-sky-500/50 text-sky-300" : "border-amber-500/50 text-amber-300"}`}>
                                                                             {item.chosen_type ? `Resists ${item.chosen_type}` : "Choose a damage type"}

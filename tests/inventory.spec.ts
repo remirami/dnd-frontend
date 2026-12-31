@@ -226,4 +226,19 @@ test.describe('Inventory, Equipment & Carrying Capacity', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByText('Resists fire')).toBeVisible();
   });
+
+  test('a wand shows the charges it has left', async ({ page }) => {
+    const wand = {
+      id: 10, item: 10, quantity: 1, is_equipped: false, is_attuned: false, charges_left: 1,
+      item_details: {
+        id: 10, name: 'Wand of Magic Missiles', item_type: 'wand', weight: 1, rarity: 'uncommon', is_magical: true, properties: [],
+        description: 'This wand has 7 charges.', in_fights: 'all'
+      }
+    };
+    await page.route('**/api/characters/1/', (route) =>
+      route.fulfill({ json: { ...mockFighter, character_items: [wand] } }));
+    await page.goto('/characters/1');
+    await page.locator('button, [role="tab"]').filter({ hasText: /Inventory/i }).first().click();
+    await expect(page.getByText('1 charge left')).toBeVisible();
+  });
 });

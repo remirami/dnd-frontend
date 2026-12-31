@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
+import { affordableLevels, costText } from "@/components/combat/ItemSpells";
 import { Button } from "@/components/ui/button";
 import { CombatantPortrait } from "@/components/combat/CombatantPortrait";
 import type { CombatParticipant, CharacterSpell, AoETargetingConfig } from "@/lib/types/combat";
@@ -215,6 +216,7 @@ export interface SpellCastModalProps {
         chosenDamageType?: string;
         spellChoice?: string;
         overchannel?: boolean;
+        itemId?: number;
     }) => Promise<void>;
     onStartAoETargeting?: (config: AoETargetingConfig) => void;
 }
@@ -245,6 +247,7 @@ function SpellCastModalContent({
     onStartAoETargeting?: (config: AoETargetingConfig) => void;
 }) {
     const baseLevel = spell.level;
+    const fromItem = spell.from_item;
     const spellNameLower = spell.name.toLowerCase().trim();
     const srd = spell.spell_details?.mechanics;
     const mechanics: SpellMechanic = useMemo(
@@ -269,18 +272,20 @@ function SpellCastModalContent({
     // Spell Save DC (Calculated strictly by 5e rules: 8 + prof + mod)
     const spellSaveDc = useMemo(() => {
         return (
+            fromItem?.save_dc ||
             caster.character?.stats?.spell_save_dc ||
             8 + (caster.character?.proficiency_bonus || 2) + spellcastingMod
         );
-    }, [caster.character?.stats?.spell_save_dc, caster.character?.proficiency_bonus, spellcastingMod]);
+    }, [fromItem, caster.character?.stats?.spell_save_dc, caster.character?.proficiency_bonus, spellcastingMod]);
 
     // Spell Attack Bonus (prof + mod)
     const spellAttackBonus = useMemo(() => {
+        if (fromItem?.attack_bonus != null) return fromItem.attack_bonus;
         return (
             caster.character?.stats?.spell_attack_bonus ||
             (caster.character?.proficiency_bonus || 2) + spellcastingMod
-        );
-    }, [caster.character?.stats?.spell_attack_bonus, caster.character?.proficiency_bonus, spellcastingMod]);
+        ) + (caster.spell_attack_item_bonus ?? 0);
+    }, [fromItem, caster.spell_attack_item_bonus, caster.character?.stats?.spell_attack_bonus, caster.character?.proficiency_bonus, spellcastingMod]);
 
     // Slot selection state - default to lowest available slot level >= baseLevel
     // A spell they concentrate on, such as Call Lightning, can be used again without a slot
@@ -288,6 +293,7 @@ function SpellCastModalContent({
     const initialLevel = useMemo(() => {
         if (baseLevel === 0) return 0;
         if (repeatLevel) return repeatLevel;
+        if (fromItem) return fromItem.level;
         const baseSlot = getSpellSlots(baseLevel);
         if (baseSlot && baseSlot.remaining > 0) return baseLevel;
         const charSlots = caster.character?.stats?.spell_slots || {};
@@ -302,7 +308,7 @@ function SpellCastModalContent({
             }
         }
         return baseLevel;
-    }, [baseLevel, repeatLevel, getSpellSlots, caster.character?.stats?.spell_slots]);
+    }, [baseLevel, repeatLevel, fromItem, getSpellSlots, caster.character?.stats?.spell_slots]);
 
     const [selectedLevel, setSelectedLevel] = useState<number>(initialLevel);
     const [isRitual, setIsRitual] = useState<boolean>(false);
@@ -321,7 +327,7 @@ function SpellCastModalContent({
         caster.character?.stats?.sorcery_points_max ??
         0;
     const hasMetamagic =
-        isSorcerer &&
+        !fromItem && isSorcerer &&
         ((caster.level || caster.character?.level || 1) >= (caster.uses_srd_5_2 ? 2 : 3) || !!caster.has_metamagic);
 
     const [selectedMetamagic, setSelectedMetamagic] = useState<string | null>(null);
@@ -336,11 +342,12 @@ function SpellCastModalContent({
     // Target selection state
     const spellDescription = spell.description || spell.spell_details?.description;
     const aoeDef = useMemo(() => {
-        return withSrdArea(getAoESpellConfig(spell.name, spellDescription, mechanics.range), spell.spell_details);
-    }, [spell.name, spell.spell_details, spellDescription, mechanics.range]);
+        const area = withSrdArea(getAoESpellConfig(spell.name, spellDescription, mechanics.range), spell.spell_details);
+        return area && fromItem?.area_size ? { ...area, size: fromItem.area_size } : area;
+    }, [fromItem, spell.name, spell.spell_details, spellDescription, mechanics.range]);
     const isHealingSpell = !!mechanics.isHealing || !!aoeDef?.isHealing;
     const canOverchannel =
-        !!caster.can_overchannel && !isHealingSpell && !isRitual && selectedLevel >= 1 && selectedLevel <= 5;
+        !fromItem && !!caster.can_overchannel && !isHealingSpell && !isRitual && selectedLevel >= 1 && selectedLevel <= 5;
     const overchannels = canOverchannel && wantsOverchannel;
     const isAoE = srd ? !!aoeDef : (!!mechanics.isAoE || isAoESpell(spell.name, spellDescription, mechanics.range)) && (!!aoeDef || !!mechanics.isAoE);
     const isBonusAction = !!mechanics.isBonusAction || !!aoeDef?.isBonusAction || (mechanics.castingTime?.toLowerCase().includes("bonus") ?? false);
@@ -566,6 +573,7 @@ function SpellCastModalContent({
     // Available spell slots
     const availableSlots = useMemo(() => {
         if (baseLevel === 0) return [];
+        if (fromItem) return Object.keys(fromItem.costs).map(Number);
         const levels: number[] = [];
         const charSlots = caster.character?.stats?.spell_slots || {};
         const maxKnownSlot = Math.max(
@@ -576,7 +584,7 @@ function SpellCastModalContent({
             levels.push(lvl);
         }
         return levels;
-    }, [baseLevel, caster.character?.stats?.spell_slots]);
+    }, [baseLevel, fromItem, caster.character?.stats?.spell_slots]);
 
     // Determine caster level for cantrip scaling (5e rules: scales at lvl 5, 11, 17)
 
@@ -761,7 +769,11 @@ function SpellCastModalContent({
     const repeats = repeatLevel > 0 && selectedLevel <= repeatLevel;
     const repeatCost = repeats && caster.repeatable_spell?.ready ? caster.repeatable_spell.cost : undefined;
     const costsBonusAction = repeatCost ? repeatCost === "bonus" : isBonusAction;
-    const hasSlotsRemaining = baseLevel === 0 || isRitual || repeats || (currentSlotInfo ? currentSlotInfo.remaining > 0 : true);
+    const spendsLastCharge = !!fromItem?.can_break && !repeats && fromItem.costs[selectedLevel] > 0
+        && fromItem.costs[selectedLevel] === fromItem.charges;
+    const hasSlotsRemaining = fromItem
+        ? repeats || affordableLevels(fromItem).includes(selectedLevel)
+        : baseLevel === 0 || isRitual || repeats || (currentSlotInfo ? currentSlotInfo.remaining > 0 : true);
 
     const requiresConcentration = spell.spell_details?.concentration ?? (mechanics.requiresConcentration || false);
 
@@ -843,6 +855,7 @@ function SpellCastModalContent({
             chosenDamageType,
             spellChoice,
             overchannel: overchannels || undefined,
+            itemId: fromItem?.item_id,
         });
         onClose();
     };
@@ -909,7 +922,7 @@ function SpellCastModalContent({
                         <div className="space-y-1.5 bg-[#141620] p-3 rounded-lg border border-[#c5a059]/20">
                             <div className="flex items-center justify-between">
                                 <label className="font-cinzel font-bold text-[#c5a059] uppercase tracking-wider text-[11px]">
-                                    Cast at Spell Slot Level
+                                    {!fromItem ? "Cast at Spell Slot Level" : fromItem.max_charges ? `${fromItem.item}: ${fromItem.charges} of ${fromItem.max_charges} charges left` : fromItem.item}
                                 </label>
                                 {spell.is_ritual && (
                                     <label className="flex items-center gap-1.5 cursor-pointer text-blue-300 hover:text-blue-200">
@@ -929,7 +942,7 @@ function SpellCastModalContent({
                                     {availableSlots.map((lvl) => {
                                         const slots = getSpellSlots(lvl);
                                         const isSelected = selectedLevel === lvl;
-                                        const isExhausted = slots.remaining <= 0;
+                                        const isExhausted = fromItem ? !affordableLevels(fromItem).includes(lvl) : slots.remaining <= 0;
                                         return (
                                             <button
                                                 key={lvl}
@@ -948,7 +961,7 @@ function SpellCastModalContent({
                                                     Level {lvl}
                                                 </div>
                                                 <div className="text-[10px] font-fira-sans mt-0.5">
-                                                    {slots.remaining}/{slots.total} left
+                                                    {fromItem ? costText(fromItem, lvl) : `${slots.remaining}/${slots.total} left`}
                                                 </div>
                                             </button>
                                         );
@@ -958,7 +971,7 @@ function SpellCastModalContent({
 
                             {repeats && (
                                 <p className="text-emerald-300 text-[11px] mt-1 font-semibold">
-                                    You are concentrating on {spell.name}: using it again needs no spell slot
+                                    You are concentrating on {spell.name}: using it again needs no {fromItem ? "charges" : "spell slot"}
                                     {repeatCost === "bonus" ? " and takes a Bonus Action" : repeatCost === "free" ? " and no action" : ""}.
                                 </p>
                             )}
@@ -979,9 +992,15 @@ function SpellCastModalContent({
                                 </label>
                             )}
 
+                            {spendsLastCharge && (
+                                <p className="text-amber-300 text-[11px] mt-1 font-semibold">
+                                    This spends its last charge. There&apos;s a 1 in 20 chance that the item loses its magic or is destroyed.
+                                </p>
+                            )}
+
                             {!hasSlotsRemaining && (
                                 <p className="text-red-400 text-[11px] mt-1 font-semibold flex items-center gap-1">
-                                    <span>⚠️</span> No Level {selectedLevel} spell slots remaining. Select another level or cast as ritual if available.
+                                    <span>⚠️</span> {fromItem ? "The item can't cast this now. It regains charges after a long rest or a fight." : `No Level ${selectedLevel} spell slots remaining. Select another level or cast as ritual if available.`}
                                 </p>
                             )}
                         </div>
@@ -1564,7 +1583,7 @@ function SpellCastModalContent({
                 </div>
 
                 {/* Modal Footer */}
-                <div className="bg-[#141620] border-t border-[#c5a059]/30 px-5 py-3.5 flex items-center justify-between gap-3">
+                <div className="bg-[#141620] border-t border-[#c5a059]/30 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
                     <div className="text-[11px] text-slate-400 flex items-center gap-2">
                         <span>Target:</span>
                         <span className="font-bold text-[#e0bc75] font-cinzel">
@@ -1578,7 +1597,7 @@ function SpellCastModalContent({
                         </span>
                     </div>
 
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-wrap items-center justify-end gap-2.5">
                         <Button
                             type="button"
                             onClick={onClose}
