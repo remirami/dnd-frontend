@@ -44,6 +44,11 @@ export const charactersApi = {
     /** Which damage type an item such as Armor of Resistance protects against */
     chooseItemType: (id: number, characterItemId: number, damageType: string) =>
         apiClient.post(`/characters/${id}/choose_item_type/`, { character_item_id: characterItemId, damage_type: damageType }),
+    /** The spells that the character can put on a Spell Scroll */
+    scrollSpells: (id: number, characterItemId: number) =>
+        apiClient.get<{ spells: string[] }>(`/characters/${id}/scroll_spells/`, { params: { character_item_id: characterItemId } }),
+    chooseScrollSpell: (id: number, characterItemId: number, spell: string) =>
+        apiClient.post<{ message: string; scroll_spells: string[] }>(`/characters/${id}/scroll_spells/`, { character_item_id: characterItemId, spell }),
     updateStats: (id: number, stats: { strength: number; dexterity: number; constitution: number; intelligence: number; wisdom: number; charisma: number }) =>
         apiClient.post(`/characters/${id}/update_stats/`, stats),
 

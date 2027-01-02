@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
+import SupplyList from "@/components/combat/SupplyList";
 import ItemSpells from "@/components/combat/ItemSpells";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -533,6 +534,8 @@ export function ActionDock({
         // The backend says what drinking it does in a fight, if anything
         ci.quantity > 0 && ci.item_details?.drink
     );
+    // Flasks and nets to throw, and poison for a weapon
+    const supplies = (charData?.character_items || []).filter((ci: any) => ci.item_details?.supply);
 
     const targetParticipant = allParticipants?.find(p => p.id === parseInt(targetId));
     const hasTargetCoords = (
@@ -2453,6 +2456,7 @@ export function ActionDock({
                     {/* 4. CONSUMABLES & SUPPLIES DRAWER */}
                     {openDrawer === 'consumables' && (
                         <div className="space-y-3 font-lora text-xs">
+                            {(inventoryPotions.length > 0 || supplies.length === 0) && (<>
                             {/* Target Recipient Selector (Strictly friendly characters only) */}
                             <div className="flex items-center gap-2 bg-[#141622] p-2 rounded-lg border border-[#c5a059]/30">
                                 <span className="text-[10px] font-cinzel font-bold text-[#c5a059] uppercase">Recipient:</span>
@@ -2510,11 +2514,30 @@ export function ActionDock({
                             </div>
                             <p className="text-[#d1cdb8]/70">
                                 {inventoryPotions.length === 0
-                                    ? "No potions that work in a fight. You can add some to this hero's inventory on the Items page."
+                                    ? "No potions that work in a fight. You can add potions, flasks and nets to this hero's inventory on the Items page."
                                     : currentParticipant?.bonus_action_used
                                         ? "You have already used your Bonus Action this turn."
                                         : "Drinking a potion, or giving one to an ally within 5 feet, takes a Bonus Action and uses it up."}
                             </p>
+                            </>)}
+                            {supplies.length > 0 && currentParticipant && (
+                                <SupplyList
+                                    supplies={supplies}
+                                    user={currentParticipant}
+                                    target={targetParticipant?.participant_type === 'enemy' ? targetParticipant : undefined}
+                                    canAttack={hasAttacksLeft}
+                                    disabled={!onUseItem || !!currentParticipant.is_gaseous || currentIsIncapacitated || !!isAttacking || isOperating}
+                                    onUse={async (name, target) => {
+                                        setIsOperating(true);
+                                        try {
+                                            await onUseItem?.(name, target);
+                                            setOpenDrawer(null);
+                                        } finally {
+                                            setIsOperating(false);
+                                        }
+                                    }}
+                                />
+                            )}
                         </div>
                     )}
 
@@ -3430,7 +3453,7 @@ export function ActionDock({
                         >
                             <span>🎒</span>
                             <span className="hidden sm:inline">Consumables</span>
-                            <span className="text-[10px] opacity-75">({inventoryPotions.length}) ▾</span>
+                            <span className="text-[10px] opacity-75">({inventoryPotions.length + supplies.length}) ▾</span>
                         </button>
                     )}
 

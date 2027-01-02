@@ -201,6 +201,10 @@ export interface CharacterItem {
     chosen_type?: string;
     /** For wands and other items with charges */
     charges_left?: number | null;
+    /** For a stack of Spell Scrolls: the spells chosen for them so far */
+    scroll_spells?: string[] | null;
+    /** How many can be used now. Nets come back after the fight */
+    at_hand?: number;
     quantity: number;
     is_equipped: boolean;
     is_attuned: boolean;

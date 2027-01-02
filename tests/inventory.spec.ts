@@ -241,4 +241,30 @@ test.describe('Inventory, Equipment & Carrying Capacity', () => {
     await page.locator('button, [role="tab"]').filter({ hasText: /Inventory/i }).first().click();
     await expect(page.getByText('1 charge left')).toBeVisible();
   });
+
+  test('the owner of a spell scroll chooses its spell', async ({ page }) => {
+    const scroll = {
+      id: 11, item: 11, quantity: 2, is_equipped: false, is_attuned: false, scroll_spells: ['Fly'],
+      item_details: {
+        id: 11, name: 'Spell Scroll (Level 3)', item_type: 'scroll', weight: 0, rarity: 'uncommon', is_magical: true, properties: [],
+        description: 'A scroll.', in_fights: 'all', power: 'Cast the spell on it'
+      }
+    };
+    await page.route('**/api/characters/1/', (route) =>
+      route.fulfill({ json: { ...mockFighter, character_items: [scroll] } }));
+    await page.route('**/api/characters/1/scroll_spells/**', (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: { spells: ['Fireball', 'Fly'] } });
+      const { character_item_id, spell } = route.request().postDataJSON();
+      expect(character_item_id).toBe(11);
+      scroll.scroll_spells = ['Fly', spell];
+      return route.fulfill({ json: { message: `The scroll now holds ${spell}`, scroll_spells: scroll.scroll_spells } });
+    });
+    await page.goto('/characters/1');
+    await page.locator('button, [role="tab"]').filter({ hasText: /Inventory/i }).first().click();
+    await page.getByText('Choose a spell').click();
+    await page.getByLabel('Spell for another scroll').selectOption('Fireball');
+    await expect(page.getByText('The scroll now holds Fireball')).toBeVisible();
+    await expect(page.getByLabel('Spell for another scroll')).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toContainText('On the scrolls: Fly, Fireball');
+  });
 });

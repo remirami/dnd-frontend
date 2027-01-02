@@ -12,6 +12,7 @@ import { itemsApi } from "@/lib/api/items";
 import type { Character, CharacterItem } from "@/lib/types/character";
 import ItemCard from "@/components/items/ItemCard";
 import ItemHint from "@/components/items/ItemHint";
+import ScrollSpells from "@/components/items/ScrollSpells";
 import type { ItemDetails } from "@/lib/types/item";
 import { EquipmentPaperdoll } from "./EquipmentPaperdoll";
 import { WeaponMasteryBadge, canCharacterUseMastery } from "@/components/combat/WeaponMasteryBadge";
@@ -486,6 +487,11 @@ export function InventoryTab({ character, onUpdate }: InventoryTabProps) {
                                                                             {item.charges_left} charge{item.charges_left === 1 ? "" : "s"} left
                                                                         </Badge>
                                                                     )}
+                                                                    {item.scroll_spells && (
+                                                                        <Badge variant="outline" className={`px-2 py-0 h-5 text-[10px] font-fira-sans ${item.scroll_spells.length < item.quantity ? "border-amber-500/50 text-amber-300" : "border-sky-500/50 text-sky-300"}`}>
+                                                                            {item.scroll_spells.length < item.quantity ? "Choose a spell" : item.scroll_spells.join(", ")}
+                                                                        </Badge>
+                                                                    )}
                                                                     {!!item.item_details.type_choices?.length && (
                                                                         <Badge variant="outline" className={`px-2 py-0 h-5 text-[10px] font-fira-sans ${item.chosen_type ? "border-sky-500/50 text-sky-300" : "border-amber-500/50 text-amber-300"}`}>
                                                                             {item.chosen_type ? `Resists ${item.chosen_type}` : "Choose a damage type"}
@@ -716,6 +722,16 @@ export function InventoryTab({ character, onUpdate }: InventoryTabProps) {
                                                 {selectedItem.item_details.type_choices.map((type) => <option key={type} value={type}>{type}</option>)}
                                             </select>
                                         </label>
+                                    )}
+                                    {selectedItem.scroll_spells && (
+                                        <ScrollSpells
+                                            characterId={character.id}
+                                            scroll={selectedItem}
+                                            onChange={(scroll_spells) => {
+                                                setSelectedItem({ ...selectedItem, scroll_spells });
+                                                onUpdate();
+                                            }}
+                                        />
                                     )}
                                     <ItemCard item={selectedItem.item_details as unknown as ItemDetails} />
                                     {getStatOverrideBadge(selectedItem.item_details.name, selectedItem.item_details.description) && (
