@@ -101,6 +101,9 @@ export const combatApi = {
         overchannel?: boolean;
     }) =>
         apiClient.post<{
+            /** Counterspell stopped it, or a scroll was too difficult */
+            countered?: boolean;
+            fizzled?: boolean;
             message: string;
             spell_name: string;
             spell_level?: number;

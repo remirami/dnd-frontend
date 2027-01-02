@@ -8,7 +8,8 @@ export function affordableLevels({ costs, charges, used }: ItemSpell) {
     return Object.keys(costs).map(Number).filter((level) => costs[level] <= charges);
 }
 
-export function costText({ costs, once_a_day }: ItemSpell, level: number) {
+export function costText({ costs, once_a_day, scrolls }: ItemSpell, level: number) {
+    if (scrolls) return scrolls === 1 ? "1 scroll" : `${scrolls} scrolls`;
     if (once_a_day) return "once a day";
     return costs[level] === 0 ? "no charge" : `${costs[level]} charge${costs[level] === 1 ? "" : "s"}`;
 }
@@ -26,7 +27,7 @@ function asSpell(from: ItemSpell): CharacterSpell {
         is_prepared: true,
         is_ritual: false,
         description: details?.description,
-        range: from.area_size && details ? details.range.replace(/\d+/, String(from.area_size)) : details?.range,
+        range: from.reach ? `${from.reach} feet` : from.area_size && details ? details.range.replace(/\d+/, String(from.area_size)) : details?.range,
         spell_details: details,
         from_item: from,
     };
@@ -68,7 +69,7 @@ export default function ItemSpells({ caster, disabled, canAct, onChoose }: {
                             onClick={() => onChoose(asSpell(spell))}
                             className="flex items-center justify-between gap-2 rounded-lg border p-2 text-left bg-[#1d1812] border-orange-800/60 hover:border-orange-400 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                         >
-                            <span className="font-lora font-semibold text-xs text-orange-100">🪄 {spell.name}</span>
+                            <span className="font-lora font-semibold text-xs text-orange-100">{spell.scrolls != null ? "📜" : "🪄"} {spell.name}</span>
                             <span className="text-[10px] font-fira-sans text-orange-200/80 text-right">
                                 {again ? "use again" : spell.used ? "used today" : `${costText(spell, costs[0])}${costs.length > 1 ? " or more" : ""}`}
                             </span>

@@ -186,6 +186,12 @@ export interface ItemSpell {
     attack_bonus: number | null;
     /** The size of the area, if it isn't that of the spell */
     area_size: number | null;
+    /** How many feet away it can be aimed, if that isn't the spell's range */
+    reach?: number | null;
+    /** For Spell Scrolls: how many there are with this spell */
+    scrolls?: number | null;
+    /** For a spell that's too difficult for the reader: the DC of the ability check to cast it */
+    check_dc?: number | null;
     spell_details: CharacterSpellDetails | null;
 }
 

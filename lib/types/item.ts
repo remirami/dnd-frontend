@@ -18,6 +18,8 @@ export interface ItemDetails {
     drink?: string | null;
     /** What a magic weapon, armor or ring does in a fight while it's equipped */
     power?: string | null;
+    /** How a flask, net or poison is used in a fight, and what it does there */
+    supply?: { how: "throw" | "coat"; text: string } | null;
     /** The damage types that its owner can choose from */
     type_choices?: string[];
     category?: { name: string } | null;

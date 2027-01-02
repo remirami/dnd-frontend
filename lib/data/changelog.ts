@@ -17,14 +17,46 @@ export interface ReleaseVersion {
     items: ChangelogItem[];
 }
 
-export const CURRENT_VERSION = "v1.30.0";
+export const CURRENT_VERSION = "v1.31.0";
 
 export const CHANGELOG_DATA: ReleaseVersion[] = [
+    {
+        version: "v1.31.0",
+        date: "January 2, 2027",
+        title: "Scrolls and Flasks",
+        tag: "Latest",
+        summary: "Cast spells from scrolls, and throw acid, fire and nets at your enemies.",
+        items: [
+            {
+                id: "spell-scrolls",
+                title: "Spell Scrolls",
+                description: "Choose a spell for each scroll in your inventory, then cast it once from your spellbook in a fight without a spell slot. The spell has to be on your class's list. A spell that's too difficult for you needs an ability check.",
+                category: "spell",
+            },
+            {
+                id: "throw-supplies",
+                title: "Things to throw",
+                description: "Throw Acid, Alchemist's Fire, Holy Water, Oil or a Net in place of an attack. You'll find them under Consumables in a fight.",
+                category: "combat",
+            },
+            {
+                id: "poison-antitoxin",
+                title: "Basic Poison and Antitoxin",
+                description: "Coat your weapon with poison, or drink Antitoxin for a better chance against being Poisoned.",
+                category: "combat",
+            },
+            {
+                id: "necklace-of-fireballs",
+                title: "Necklace of Fireballs",
+                description: "Throw its beads from your spellbook. They don't come back.",
+                category: "combat",
+            },
+        ],
+    },
     {
         version: "v1.30.0",
         date: "December 31, 2026",
         title: "Wands at the Ready",
-        tag: "Latest",
         summary: "Wands and staffs cast their spells in fights, using charges.",
         items: [
             {

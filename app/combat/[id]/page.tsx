@@ -737,6 +737,13 @@ export default function CombatPage() {
                 overchannel: data.overchannel,
             });
 
+            if (res.data?.fizzled || res.data?.countered) {
+                toast.error(res.data.message);
+                setSelectedSpellForCast(null);
+                await loadSession();
+                return;
+            }
+
             if (res.data) {
                 const targetResults = res.data.target_results || [];
                 const resolvedTargetId = res.data.target_id || data.targetId;

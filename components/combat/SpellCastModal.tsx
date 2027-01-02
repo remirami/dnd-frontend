@@ -992,6 +992,13 @@ function SpellCastModalContent({
                                 </label>
                             )}
 
+                            {!!fromItem?.scrolls && !repeats && (
+                                <p className="text-amber-300 text-[11px] mt-1 font-semibold">
+                                    Casting it uses up the scroll.
+                                    {fromItem.check_dc != null && ` This spell is difficult for ${caster.name}: on a failed ability check (DC ${fromItem.check_dc}), the scroll and the action are lost.`}
+                                </p>
+                            )}
+
                             {spendsLastCharge && (
                                 <p className="text-amber-300 text-[11px] mt-1 font-semibold">
                                     This spends its last charge. There&apos;s a 1 in 20 chance that the item loses its magic or is destroyed.
